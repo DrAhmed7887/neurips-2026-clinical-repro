@@ -1,0 +1,129 @@
+"""Light schema, seed and honesty checks on the repo files. No network, no GPU."""
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+CORE_PAPER_DIRS = ["01-medmarks", "02-mindguard", "03-ecg-reasoning", "04-reg-uncertainty"]
+OPTIONAL_SCAFFOLD_DIR = "05-er-reason"  # optional 5th slot: scaffold only, may be absent
+NOTEBOOKS = {
+    1: ROOT / "01-medmarks" / "medmarks_repro.ipynb",
+    2: ROOT / "02-mindguard" / "mindguard_repro.ipynb",
+    3: ROOT / "03-ecg-reasoning" / "ecg_reasoning_repro.ipynb",
+    4: ROOT / "04-reg-uncertainty" / "reg_uncertainty_repro.ipynb",
+}
+PLANS = sorted(ROOT.glob("0*/PLAN-*.md"))
+
+
+def notebook_text(path):
+    nb = json.loads(path.read_text(encoding="utf-8"))
+    return "\n".join("".join(c.get("source", [])) for c in nb["cells"])
+
+
+def claim_rows():
+    rows = []
+    for line in (ROOT / "CLAIMS.md").read_text(encoding="utf-8").splitlines():
+        if line.startswith("| README.md, row"):
+            rows.append([c.strip() for c in line.strip().strip("|").split("|")])
+    return rows
+
+
+@pytest.mark.parametrize("n", sorted(NOTEBOOKS))
+def test_notebook_is_valid_and_unexecuted(n):
+    nb = json.loads(NOTEBOOKS[n].read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    assert nb["cells"], "notebook has no cells"
+    for cell in nb["cells"]:
+        if cell["cell_type"] == "code":
+            assert cell.get("outputs", []) == [], "skeleton must carry no outputs"
+
+
+def test_core_plans_exist_and_optional_fifth_is_scaffold_only():
+    # 4 core papers must each have exactly one PLAN; at most one extra plan may
+    # exist and it must be the optional 05-er-reason scaffold.
+    for d in CORE_PAPER_DIRS:
+        plans = sorted((ROOT / d).glob("PLAN-*.md"))
+        assert len(plans) == 1, (d, plans)
+    extra = [p for p in PLANS if p.parent.name not in CORE_PAPER_DIRS]
+    assert len(extra) <= 1, f"unexpected extra paper dirs: {[p.parent.name for p in extra]}"
+    for p in extra:
+        assert p.parent.name == OPTIONAL_SCAFFOLD_DIR, p
+
+
+def test_medmarks_seeds_match_data_card():
+    text = notebook_text(NOTEBOOKS[1])
+    card = (ROOT / "DATA_CARD.md").read_text(encoding="utf-8")
+    for seed in ("1618", "9331"):
+        assert seed in text
+        assert seed in card
+
+
+def test_paper4_seed_is_recorded():
+    assert "Seed 42" in notebook_text(NOTEBOOKS[4])
+
+
+def test_claims_cover_core_papers_and_none_is_measured():
+    rows = claim_rows()
+    assert len(rows) >= 4, "the 4 core papers must each have a claim row"
+    for row in rows:
+        assert len(row) == 6, row
+        assert row[4] == "not run", f"measured cell filled without a run: {row[0]}"
+        assert row[5] == "n/a"
+    srcs = {row[2] for row in rows}
+    for n, nb in NOTEBOOKS.items():
+        assert nb.relative_to(ROOT).as_posix() in srcs, f"paper {n} missing from CLAIMS.md"
+
+
+def test_claims_source_files_exist_and_commands_are_real():
+    for row in claim_rows():
+        assert (ROOT / row[2]).is_file(), row[2]
+        assert "see RUN.md" not in row[3], "reproduce cell must be a real command"
+        assert row[3].strip(), "empty reproduce command"
+
+
+def test_run_md_lists_core_papers():
+    run = (ROOT / "RUN.md").read_text(encoding="utf-8")
+    for arxiv in ("2605.01417", "2602.00950", "2603.14326", "2509.23355"):
+        assert arxiv in run
+
+
+def test_space_stubs_have_required_sections():
+    stubs = sorted((ROOT / "spaces").glob("*/README.md"))
+    core = [s for s in stubs if s.parent.name in CORE_PAPER_DIRS]
+    assert len(core) == 4, "the 4 core Spaces must each have a README stub"
+    extra = [s for s in stubs if s.parent.name not in CORE_PAPER_DIRS]
+    assert len(extra) <= 1 and all(s.parent.name == OPTIONAL_SCAFFOLD_DIR for s in extra), \
+        f"unexpected extra Space stubs: {[s.parent.name for s in extra]}"
+    for stub in stubs:
+        text = stub.read_text(encoding="utf-8")
+        assert re.search(r"arXiv \d{4}\.\d{5}", text), stub
+        assert "Our number: NOT RUN" in text, stub
+        assert "Verdict: NOT RUN" in text, stub
+        assert "Scale reduction" in text, stub
+
+
+def test_optional_fifth_slot_scaffold_is_honest():
+    d = ROOT / OPTIONAL_SCAFFOLD_DIR
+    if not d.is_dir():
+        pytest.skip("optional 5th-slot scaffold not present")
+    assert len(list(d.glob("PLAN-*.md"))) == 1, "scaffold carries exactly one PLAN"
+    stub = ROOT / "spaces" / OPTIONAL_SCAFFOLD_DIR / "README.md"
+    assert stub.is_file(), "optional 5th-slot Space stub must exist alongside the scaffold"
+    text = stub.read_text(encoding="utf-8")
+    assert re.search(r"arXiv \d{4}\.\d{5}", text), stub
+    assert "Our number: NOT RUN" in text, stub
+    assert "Verdict: NOT RUN" in text, stub
+    for nb in d.glob("*.ipynb"):  # if a notebook ever lands here it must be unexecuted
+        nbf = json.loads(nb.read_text(encoding="utf-8"))
+        for cell in nbf["cells"]:
+            if cell["cell_type"] == "code":
+                assert cell.get("outputs", []) == [], "skeleton must carry no outputs"
+
+
+def test_no_stub_claims_a_verdict():
+    for stub in (ROOT / "spaces").glob("*/README.md"):
+        text = stub.read_text(encoding="utf-8")
+        verdict = re.search(r"Verdict: (.*)", text).group(1)
+        assert verdict.startswith("NOT RUN"), stub

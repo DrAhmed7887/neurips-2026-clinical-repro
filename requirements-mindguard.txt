@@ -1,0 +1,9 @@
+# Paper 2. Repo neurips2026-mindguard is at commit 07e9a979fd (PLAN) and its own requirements are unpinned ranges.
+# Only floors known from the notebook skeleton are stated; no exact version has been verified.
+# UNPINNED: run_02_mindguard.py writes logs/mindguard_pip_freeze_<date>.log; freeze the versions after the first approved run.
+vllm
+datasets
+scikit-learn
+numpy>=1.24
+requests>=2.31
+transformers>=4.51  # Qwen3Guard needs >=4.51 (notebook skeleton)

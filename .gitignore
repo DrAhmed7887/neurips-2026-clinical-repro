@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+results/
+*.npy
+work/
+logs/*.log
+.pytest_cache/
+research_evidence/cache/

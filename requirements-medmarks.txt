@@ -1,0 +1,7 @@
+# Paper 1 driver deps. The medmarks repo itself is installed by `uv sync` at commit 154710b74e (PLAN).
+# PLAN risk: the repo does not pin vLLM, and no version has been chosen or tested yet.
+# UNPINNED on purpose (no version verified): run_01_medmarks.py writes logs/medmarks_pip_freeze_<date>.log.
+# After the first approved run, replace each line below with the frozen version.
+polars
+pandas
+vllm

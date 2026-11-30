@@ -1,0 +1,60 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secret and personal-link scan
+        env:
+          PERSONAL_PATTERNS: ${{ secrets.PERSONAL_PATTERNS }}
+        run: |
+          cat <<'EOF' > "$RUNNER_TEMP/patterns.txt"
+          sk-ant-[A-Za-z0-9_-]{10,}
+          ghp_[A-Za-z0-9]{20,}
+          AKIA[0-9A-Z]{16}
+          AIza[0-9A-Za-z_-]{30,}
+          -----BEGIN [A-Z ]*PRIVATE KEY-----
+          https?://(www\.|app\.)?notion\.(so|com)/
+          https?://(drive|docs)\.google\.com/
+          EOF
+          if [ -n "$PERSONAL_PATTERNS" ]; then
+            printf '%s\n' "$PERSONAL_PATTERNS" >> "$RUNNER_TEMP/patterns.txt"
+          fi
+          set +e
+          hits=$(grep -rl -i -E -f "$RUNNER_TEMP/patterns.txt" --exclude-dir=.git --exclude-dir=__pycache__ --exclude-dir=node_modules .)
+          rc=$?
+          set -e
+          if [ $rc -eq 0 ]; then echo "secret-like content in:"; echo "$hits"; exit 1; fi
+          if [ $rc -ne 1 ]; then echo "secret scan error (exit $rc)"; exit 1; fi
+
+      - name: Python setup and tests
+        if: hashFiles('requirements*.txt', 'pyproject.toml', 'tests/**') != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Python checks
+        if: hashFiles('requirements*.txt', 'pyproject.toml', 'tests/**') != ''
+        run: |
+          if [ -f requirements.txt ]; then pip install -q -r requirements.txt; fi
+          if [ -f requirements-dev.txt ]; then pip install -q -r requirements-dev.txt; fi
+          if [ -f data/check_data.py ]; then python3 -I data/check_data.py; fi
+          if [ -d tests ] || ls test_*.py >/dev/null 2>&1; then python3 -m pytest -q; fi
+
+      - name: Node.js setup and tests
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run JS checks
+        if: hashFiles('package.json') != ''
+        run: |
+          if [ -f package-lock.json ]; then npm ci --silent; else npm install --silent; fi
+          npm test --if-present

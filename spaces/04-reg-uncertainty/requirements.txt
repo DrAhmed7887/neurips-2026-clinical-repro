@@ -1,0 +1,3 @@
+# Paper 4 Space UI only. The reproduction runs elsewhere (Colab T4/L4, Abdomen CT only);
+# this Space is CPU-only and renders result files.
+gradio>=5.0

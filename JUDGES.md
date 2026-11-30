@@ -1,0 +1,67 @@
+# JUDGES.md
+
+Judging criteria as published on the live org card ([Neurips-2026-MLIntern-Repro](https://huggingface.co/Neurips-2026-MLIntern-Repro)), verified Mon 30 Nov 2026: **7 award categories, $11,000+ in total prizes**, and a fixed per-paper Space contract. Reproducing **at least 1 paper qualifies for all categories**. The live claim list holds **2,075 papers** (papers Space, ~17:28 CET; limit 5 per person). Any AI agent is allowed; the submission form asks for agent + model + human involvement level.
+
+## Award categories (org card, 30 Nov 2026)
+
+| Category | Prize | What wins (per org card) |
+|---|---|---|
+| Best Reproduction on Modal | **$5,000** Modal credits | Clean, complete, easy to re-run on Modal; code, logs, results, trace on the Hub |
+| Best RL environment | $1,000 Maritime LLM credits | Harbor or OpenEnv format |
+| Best workflow app | $1,000 Modal credits | Gradio workflow app comparing the paper vs earlier work or connecting to a related model |
+| Best explainer | $1,000 Modal credits | Visualization or interactive Space explaining the paper to a general audience |
+| Best falsification | $1,000 Lor credits (Mirendil) | Script + clear proof of a paper error or an official code bug |
+| Open artifact | $1,000 Modal credits | Model, dataset, or tool |
+| Community choice | $1,000 Modal credits | Community vote |
+
+## Per-paper submission contract (exactly 1 public Space per paper)
+
+| Requirement (org card) | Evidence in our Space | Status |
+|---|---|---|
+| Code: one script running the experiment start to finish | `scripts/run_0{1..4}_*.py` + Modal lane `modal_runners/run_01..04_*_modal.py` (RUN.md) | open |
+| Environment: exact software versions | per-paper `requirements-*.txt` + remote `environment.json` captured inside the GPU container | open |
+| Results: paper reported number vs our number | Space README table; every number links to a [RESULTS_LEDGER.md](RESULTS_LEDGER.md) row | open (all `NOT RUN`) |
+| Logs: full output of each run, including failed runs | `logs/` + `/artifacts/runs/<slug>/<run_id>/` (`COMPLETED` sentinel on exit 0) | open |
+| Verdict: `verified`, `falsified`, or `inconclusive`, with a short reason | Space README + `logs/VERDICT_TEMPLATE.md`; rules in [docs/CONTRACTS.md](docs/CONTRACTS.md) | open |
+| Agent trace: log of the AI agent session, saved to a public Hub dataset | `tools/sanitize_trace.py` (fail-closed, exit 4) → Ahmed reviews → public Hub dataset | open |
+
+Recommended HF stack (org card): `hf` CLI (`hf skills add --global`), HF Jobs, HF Buckets, Trackio, Inference Providers, Modal GPUs, Spaces.
+
+## Our award-targeting map (3+1 clinical AI portfolio)
+
+| Category | Prize | Our concrete target |
+|---|---|---|
+| Best Reproduction on Modal | $5,000 | **Primary.** Papers 1–3 end-to-end on Modal (Paper 4 if its time-box passes): persistent Volumes, resumable run IDs, remote environment capture, `--dry-run` default, `--confirm-gpu` only after Ahmed's "yes", zero persistent endpoints |
+| Best explainer | $1,000 | Hero Paper 3: fast static (`sdk: static`) 12-lead ECG explainer Space with a 45-second physician audio walkthrough |
+| Open artifact | $1,000 | Curated ECG Reading output dataset (licenses permitting) + sanitized agent traces + `tools/sanitize_trace.py` |
+| Best RL environment | $1,000 | `ECG-StepEnv` on Maritime (format `Harbor` or `OpenEnv` per the live prize spec; replays cached Modal outputs; Maritime spend `< $50`) |
+| Best workflow app | $1,000 | Gradio app comparing the paper's result with our run (or a related model), per paper |
+| Best falsification | $1,000 | **Only if a claim fails:** script + clear proof, verdict `falsified` with reason. Sensitivity gaps (e.g. Medmarks temperature) are reported as "evaluation sensitivity", not falsification |
+| Community choice | $1,000 | Public per-paper Spaces with an honest trail (`NOT RUN` → measured → verdict) |
+
+## Agent and human-involvement declaration (for the submission form)
+
+- **Agents used:** **Mistral Vibe** (`vibe` CLI, primary code builder and trace generator), **Claude Code** (CLI; precision engineering: sanitizer, statistics scripts, contracts, Paper 4 math, drafting) and **Antigravity** (Gemini 4 family; orchestration, audits and plan reviews; non-commercial use). Declare each model exactly as used in the trace; any other agent that touches the repo is added here before submission.
+- **Human involvement:** Ahmed (physician, PI) designs and signs every evaluation decision (contracts, controls, tolerances, error taxonomy), approves every paid run with a named cap ("yes" per run card), reviews every sanitized trace before upload, and clicks submit. No agent launches paid compute or publishes anything on its own.
+
+## Day-0 lines
+
+- **Consequential agent action:** the judged workflow is the logged run itself. Agents run scripts and write files; any GPU run, spend or public release needs Ahmed's explicit "yes" first.
+- **Judge line:** a judge opens one public Space per paper and sees the paper's reported number, our number, the full logs (including failed runs) and a verdict with a reason, plus a link to the sanitized agent trace on the Hub.
+- **Stake line:** whoever relies on a published claim (a clinician-facing safety score, a benchmark ranking) is told whether it held up, including when it did not.
+- **Honest-scale rule:** each Space README says if steps or data were reduced (e.g. Paper 4 = Abdomen CT only); falsified verdicts need a script that shows the problem. "Research only, not for clinical use" on every Space.
+
+## Dates and provenance (verified)
+
+- Registration closed 29 Nov 2026 23:59 GMT; event 30 Nov – 13 Dec 2026; submission deadline 13 Dec 2026 (hour not published); our freeze Thu 10 Dec, submit-by Fri 11 Dec. Source: HF org page and welcome email, 30 Nov 2026.
+- Infrastructure stack (30 Nov 2026): Hugging Face Spaces / Datasets / Buckets / Trackio, Modal ephemeral GPU/CPU runners (`--dry-run` default), and Maritime RL environment target (`ECG-StepEnv`, capped experimental runs).
+- Claim list: live, 2,075 papers, all 4 targets present. Submission form: Gradio app + MCP server, link TBD. Office hours: Tue 1 Dec, 9am PT, YouTube with Modal.
+
+## Review and fix backlog
+
+| Date | Source | Finding | Est. hours | Status |
+|---|---|---|---|---|
+| 2026-11-20 | dates check | Submission form, participant guide and Space template were TBD on the org card | 0.2 h | done 30 Nov: criteria, categories and contract published; form link still TBD |
+| 2026-11-30 | live org card re-check | 7 categories ($11,000+) and 6-item Space contract captured | 0.2 h | done |
+| 2026-11-30 | Day-1 public release | Paper count `2,075` verified; multi-agent declaration + `ECG-StepEnv` + pre-run C1–C4 contracts locked | 0.3 h | done |
+| 2026-11-30 | open | Live Maritime RL prize format (`Harbor` vs `OpenEnv`) and prize eligibility of non-commercial assets: re-read on the org card, save the quote + URL | 0.2 h | open (before Gate 0) |

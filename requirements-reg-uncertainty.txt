@@ -1,0 +1,11 @@
+# Paper 4. Backbone pinned by commit (PLAN: uncbiag/uniGradICON 7678cebe39, setup.cfg 1.0.6).
+# UNPINNED: icon_registration>=1.1.9, pyyaml, blosc, antspyx, nibabel, SimpleITK, scipy, pandas (no verified versions).
+# Freeze after the first approved run (logs/reg_uncertainty_pip_freeze_<date>.log).
+git+https://github.com/uncbiag/uniGradICON@7678cebe39
+antspyx
+nibabel
+SimpleITK
+scipy
+pandas
+numpy
+pytest
