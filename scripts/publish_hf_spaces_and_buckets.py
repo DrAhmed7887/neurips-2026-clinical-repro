@@ -299,13 +299,27 @@ def _ecg_extra_html(root: pathlib.Path, state: Dict[str, Any]) -> str:
                         ("Self-RDA %", "self_rda", "ecgr1_self_rda")):
         parts.append(f"<tr><td>{e(label)}</td><td>{f(a)}</td><td>{f(b)}</td></tr>")
     parts.append("</tbody></table><p class='muted'>ECG-R1 carries a flagged PTB-XL training-exposure caveat.</p>")
-    parts.append("<h2>Autonomous C3-E1</h2><table><tbody>"
-                 f"<tr><td>Completion (Hard) %</td><td>{f('autonomous_completion_hard')}</td></tr>"
-                 f"<tr><td>Depth</td><td>{f('autonomous_depth')}</td></tr>"
-                 f"<tr><td>Self-RDA %</td><td>{f('autonomous_self_rda')}</td></tr></tbody></table>")
-    parts.append("<h2>Blank-ECG C3-E2</h2><table><tbody>"
-                 f"<tr><td>Step 1 accuracy %</td><td>{f('blank_ecg_step1', 1)}</td></tr>"
-                 f"<tr><td>Depth</td><td>{f('blank_ecg_depth')}</td></tr></tbody></table>")
+    own = metrics.get("autonomous_own_chain_decision")
+    tf = metrics.get("gt_rda")
+    own_diff = (f"{own - tf:+.2f} pp" if isinstance(own, (int, float)) and isinstance(tf, (int, float))
+                else "NOT RUN")
+    parts.append("<h2>Autonomous C3-E1 (3,084 cases)</h2><table><tbody>"
+                 f"<tr><td>Final decision on own chain % (upstream GT_RDA column)</td><td>{f('autonomous_own_chain_decision')}"
+                 f" vs {f('gt_rda')} teacher-forced ({own_diff})</td></tr>"
+                 f"<tr><td>Completion (Hard) %</td><td>{f('autonomous_completion_hard')} (near-invariant by construction)</td></tr>"
+                 f"<tr><td>Depth (loop-pooled)</td><td>{f('autonomous_depth', 3)}</td></tr>"
+                 f"<tr><td>Self-RDA %</td><td>{f('autonomous_self_rda')}</td></tr></tbody></table>"
+                 "<p class='muted'>In autonomous mode the upstream GT_RDA column holds the final decision "
+                 "on the model's own chain (the column name assumes teacher forcing).</p>")
+    loc = ((((wf.get("gate3") or {}).get("c3_e2_blank_ecg") or {}).get("ida_localization") or {})
+           .get("diagnoses_with_hits") or {})
+    loc_txt = ", ".join(f"{k.replace('_', ' ')} {v.get('correct')}/{v.get('total')}" for k, v in loc.items())
+    parts.append("<h2>Blank-ECG C3-E2 (340 Stage 1 cases)</h2><table><tbody>"
+                 f"<tr><td>IDA %</td><td>{f('blank_ecg_ida')} vs 53.53 on the real ECG"
+                 + (f" (only in {e(loc_txt)})" if loc_txt else "") + "</td></tr>"
+                 f"<tr><td>GT-RDA %</td><td>{f('blank_ecg_gt_rda')}</td></tr>"
+                 f"<tr><td>Step 1 accuracy % (per case)</td><td>{f('blank_ecg_step1')}</td></tr>"
+                 f"<tr><td>Depth (loop-pooled)</td><td>{f('blank_ecg_depth', 3)}</td></tr></tbody></table>")
     rows = wf.get("dx_breakdown") or []
     if rows:
         parts.append("<h2>17-diagnosis breakdown</h2><table><thead><tr><th>Diagnosis</th><th>n</th>"

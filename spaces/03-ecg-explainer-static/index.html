@@ -254,7 +254,7 @@
           svg += `<rect x="${padL}" y="${y + 5}" width="${bw}" height="18" rx="4" fill="${it.color}"/>`;
           svg += `<text x="${padL + barW + 8}" y="${y + 18}" fill="#f8fafc" font-size="12" font-weight="700">${it.value.toFixed(2)}${unit}</text>`;
         } else {
-          svg += `<text x="${padL + 8}" y="${y + 18}" fill="#fbbf24" font-size="11" font-weight="600">${it.pendingLabel || "PENDING GATE 3"}</text>`;
+          svg += `<text x="${padL + 8}" y="${y + 18}" fill="#fbbf24" font-size="11" font-weight="600">${it.pendingLabel || "NOT RUN"}</text>`;
         }
       });
       svg += `</svg>`;
@@ -289,17 +289,41 @@
       const q = data.paper3.qwen3vl.metrics;
       const e = data.paper3.ecgr1.metrics;
       const g3 = data.paper3.gate3;
-      const autoVal = g3.c3_e1_autonomous.status === "measured"
-        ? Number(g3.c3_e1_autonomous.metrics.Completion_Hard) : null;
-      const blankTxt = g3.c3_e2_blank_ecg.status === "measured"
-        ? `Step-1 ${Number(g3.c3_e2_blank_ecg.step1_accuracy).toFixed(2)}%`
-        : "PENDING GATE 3";
+      const NOT_RUN = "NOT RUN";
+      const autoMeasured = g3.c3_e1_autonomous.status === "measured";
+      const blankMeasured = g3.c3_e2_blank_ecg.status === "measured";
+      const autoVal = autoMeasured ? Number(g3.c3_e1_autonomous.metrics.Completion_Hard) : null;
+      // Upstream GT_RDA column = final decision on the model's OWN chain in autonomous mode.
+      const ownChain = autoMeasured && g3.c3_e1_autonomous.own_chain_decision != null
+        ? Number(g3.c3_e1_autonomous.own_chain_decision) : null;
+      const ownDiff = ownChain !== null ? ownChain - q.GT_RDA : null;
+      const blankIda = blankMeasured && g3.c3_e2_blank_ecg.ida != null ? Number(g3.c3_e2_blank_ecg.ida) : null;
+      const blankGtRda = blankMeasured && g3.c3_e2_blank_ecg.gt_rda != null ? Number(g3.c3_e2_blank_ecg.gt_rda) : null;
+      const realIda = blankMeasured && g3.c3_e2_blank_ecg.real_stage1_ida != null
+        ? Number(g3.c3_e2_blank_ecg.real_stage1_ida) : null;
+      const loc = (blankMeasured && g3.c3_e2_blank_ecg.ida_localization) || {};
+      const hits = loc.diagnoses_with_hits || {};
+      const avTxt = Object.keys(hits).length
+        ? Object.entries(hits).map(([k, v]) => `${k.replace(/_/g, " ")} ${v.correct}/${v.total}`).join(", ")
+        : "";
+      const blankTxt = blankMeasured
+        ? `IDA ${blankIda !== null ? blankIda.toFixed(2) + "%" : "n/a"}` +
+          (realIda !== null ? ` vs ${realIda.toFixed(2)}% real` : "") +
+          `, Step-1 ${Number(g3.c3_e2_blank_ecg.step1_accuracy).toFixed(2)}%` +
+          (blankGtRda !== null ? `, GT-RDA ${blankGtRda.toFixed(2)}%` : "")
+        : NOT_RUN;
+      const ownTxt = ownChain !== null
+        ? `${ownChain.toFixed(2)}% vs ${q.GT_RDA.toFixed(2)}% TF (${ownDiff >= 0 ? "+" : "−"}${Math.abs(ownDiff).toFixed(2)} pp)`
+        : NOT_RUN;
 
       document.getElementById("kpis").innerHTML = [
         ["Qwen3-VL GT-RDA", `${q.GT_RDA.toFixed(2)}%`, "With GT reasoning (3,084 cases)"],
         ["Qwen3-VL Comp (Hard)", `${q.Completion_Hard.toFixed(2)}%`, `Depth ${q.Depth.toFixed(3)} / 4.0`],
         ["ECG-R1 IDA → GT-RDA", `${e.IDA.toFixed(2)}% → ${e.GT_RDA.toFixed(2)}%`, "Specialist Trap (−63.07 pp)"],
-        ["Gate 3 (C3-E1 / C3-E2)", autoVal !== null ? `${autoVal.toFixed(2)}%` : "PENDING GATE 3", `Blank ECG: ${blankTxt}`],
+        ["C3-E1 own-chain decision", ownChain !== null ? `${ownChain.toFixed(2)}%` : NOT_RUN,
+          ownChain !== null ? `vs ${q.GT_RDA.toFixed(2)}% teacher-forced (${ownDiff >= 0 ? "+" : "−"}${Math.abs(ownDiff).toFixed(2)} pp)` : "Autonomous chain"],
+        ["C3-E2 blank-ECG IDA", blankIda !== null ? `${blankIda.toFixed(2)}%` : NOT_RUN,
+          avTxt ? `only in ${avTxt}` : "Blank white canvas"],
       ].map(([l, v, s]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`).join("");
 
       hBars("chart-tf", [
@@ -307,7 +331,9 @@
         { label: "IDA (no reasoning)", value: q.IDA, color: "#60a5fa" },
         { label: "Self-RDA (own chain)", value: q.Self_RDA, color: "#a78bfa" },
         { label: "Completion (Hard) TF", value: q.Completion_Hard, color: "#f87171" },
-        { label: "Autonomous Comp [C3-E1]", value: autoVal, color: "#fbbf24", pendingLabel: "PENDING GATE 3" },
+        { label: "Autonomous Comp [C3-E1]", value: autoVal, color: "#fbbf24", pendingLabel: NOT_RUN },
+        { label: "Own-chain decision [C3-E1]", value: ownChain, color: "#fb923c", pendingLabel: NOT_RUN },
+        { label: "Blank-ECG IDA [C3-E2]", value: blankIda, color: "#f472b6", pendingLabel: NOT_RUN },
       ], 100, "%");
 
       groupedBars("chart-trap", [
@@ -327,8 +353,10 @@
       ], 1.0, "");
 
       document.getElementById("gate3-line").innerHTML =
-        `<strong>C3-E1 Autonomous:</strong> <span class="pill ${autoVal !== null ? "ok" : "pending"}">${autoVal !== null ? autoVal.toFixed(2) + "%" : "PENDING GATE 3"}</span> &nbsp; ` +
-        `<strong>C3-E2 Blank-ECG:</strong> <span class="pill ${g3.c3_e2_blank_ecg.status === "measured" ? "ok" : "pending"}">${blankTxt}</span>`;
+        `<strong>C3-E1 Autonomous:</strong> <span class="pill ${autoVal !== null ? "ok" : "pending"}">${autoVal !== null ? "Comp (Hard) " + autoVal.toFixed(2) + "%" : NOT_RUN}</span> ` +
+        `<span class="pill ${ownChain !== null ? "ok" : "pending"}">Own-chain decision ${ownTxt}</span> &nbsp; ` +
+        `<strong>C3-E2 Blank-ECG:</strong> <span class="pill ${blankMeasured ? "ok" : "pending"}">${blankTxt}</span>` +
+        (avTxt ? ` <span class="pill ok">IDA localized to ${avTxt}</span>` : "");
 
       const rows = data.paper3.dx_breakdown || [];
       const searchEl = document.getElementById("dx-search");

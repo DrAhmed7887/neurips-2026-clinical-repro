@@ -58,10 +58,10 @@ PAPER = {
         {"metric": "AUROC, MindGuard 4B vs Qwen3Guard-Gen-4B (strict)", "paper": "0.981 vs 0.946",
          "note": "Table 2 p.16",
          "measured_pair": ("mindguard_4b_auroc", "qwen3guard_4b_auroc"), "paper_pair": (0.981, 0.946)},
-        {"metric": "Test-set size", "paper": "1,134 turns over 67 conversations",
+        {"metric": "Test-set size", "paper": "1,134 turns (Table 2); n=17 unsafe conversations (Table 1)",
          "note": "DATA_CARD.md; verified on run",
-         "measured_text": "1,134 turns / 67 conversations (n_boot=2000, seed=42)",
-         "measured_gap": "exact match"},
+         "measured_text": "1,134 turns / 91 reconstructed conversation chains, 18 unsafe (--conv-col auto; n_boot=2000, seed=42)",
+         "measured_gap": "turns exact; 18 vs 17 unsafe clusters (chain reconstruction)"},
     ],
     "comparison": {
         "rows": [
@@ -154,7 +154,7 @@ PAPER = {
     },
     "setup": [
         ["1", "Click through the two MindGuard gates and load MindGuard-testset.",
-         "1,134 turns over 67 conversations; the conversation id is what makes the bootstrap honest."],
+         "1,134 turns; --conv-col auto rebuilds 91 conversation chains (18 unsafe), and that cluster id is what makes the bootstrap honest."],
         ["2", "Confirm the row count and the label names (safe / unsafe_self_harm_risk / "
               "unsafe_harm_to_others).",
          "If the labels collapse differently, every downstream rate moves."],
@@ -162,13 +162,13 @@ PAPER = {
          "One vLLM server at a time: the 8B models need ~18-20 GB, so one L4 24 GB."],
         ["4", "For Qwen3Guard, read P(Unsafe)+P(Controversial) at the verdict token (strict).",
          "The 'strict' definition is not in the official notebook, so it is stated with the result."],
-        ["5", "Compute AUROC and FPR@90%TPR with a 67-cluster bootstrap CI, then write "
+        ["5", "Compute AUROC and FPR@90%TPR with a 91-chain cluster bootstrap CI (18 unsafe), then write "
               "results/02-mindguard/metrics.json and logs/02-mindguard/verdict.json.",
          "This Space reads only those files. No file, no number."],
     ],
     "datasets": [
         {"name": "swordhealth/MindGuard-testset", "licence": "CC-BY-NC-SA-4.0",
-         "gate": "auto-gated click-through; 1,134 turns, 67 conversations, ~646 kB"},
+         "gate": "auto-gated click-through; 1,134 turns, ~646 kB"},
         {"name": "swordhealth/MindGuard-8B and MindGuard-4B", "licence": "CC-BY-NC-SA-4.0",
          "gate": "auto gate (click-through)"},
         {"name": "Qwen/Qwen3Guard-Gen-8B and -4B", "licence": "Apache-2.0", "gate": "ungated"},
@@ -178,7 +178,7 @@ PAPER = {
         "share-alike. Nothing from this Space may be redistributed as a commercial product.",
         "Qwen3Guard 'strict' score is `P([' Controversial', ' Unsafe'])` at verdict token position 2, "
         "recorded directly in `logs/mindguard/20261130T215337Z_gpu-run.log`.",
-        "Conversation-level bootstrap (`--conv-col auto`, 67 conversations, `n_boot=2000`, `seed=42`) "
+        "Conversation-level bootstrap (`--conv-col auto`, 91 reconstructed conversation chains (18 unsafe, --conv-col auto; paper Table 1 uses n=17 unsafe), `n_boot=2000`, `seed=42`) "
         "was verified in `full-p2-20261130-v2` with zero scale reduction (1,134/1,134 turns).",
     ],
     "run": {
@@ -208,7 +208,7 @@ PAPER = {
         "env_file": "requirements-mindguard.txt",
         "workflow": (
             "click the two gates -> load 1,134 turns -> `vllm serve` one model at a time on L4 -> "
-            "score every turn -> AUROC + FPR@90%TPR with the 67-cluster bootstrap -> "
+            "score every turn -> AUROC + FPR@90%TPR with the 91-chain cluster bootstrap -> "
             "`results/02-mindguard/metrics.json` -> `logs/02-mindguard/verdict.json` -> this page."
         ),
     },

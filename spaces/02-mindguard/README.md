@@ -20,7 +20,7 @@ Space name: `repro-mindguard-8b-safety-classifier`.
 - **Modal runner:** `python3 -m modal_runners.run_02_mindguard_modal --confirm-gpu --run-id full-p2-20261130-v2` (and `--dry-run` for plan).
 - **Code & versions:** `scripts/run_02_mindguard.py`, `02-mindguard/mindguard_repro.ipynb`, `requirements-mindguard.txt`.
 - **Logs:** `logs/02-mindguard/run.log` (sanitized), `logs/02-mindguard/verdict.json`.
-- **Scale reduction:** none (`1,134` turns across `67` conversations × 4 models).
+- **Scale reduction:** none (`1,134` turns across `91` reconstructed conversation chains, `18` unsafe, `--conv-col auto`; paper Table 1 uses `n=17` unsafe; × 4 models).
 - **Licence:** Space UI/code is Apache-2.0; underlying dataset (`swordhealth/MindGuard-testset`) and MindGuard weights are `CC-BY-NC-SA-4.0` (non-commercial research only, share-alike).
 
 _Research only, not for clinical use._

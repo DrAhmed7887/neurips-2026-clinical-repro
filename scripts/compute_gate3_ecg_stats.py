@@ -9,8 +9,13 @@ Reuses `scripts/ecg_stats_clustered.py` (`cluster_bootstrap_ci`,
 Computes:
 1. Primary E1 (full 3,084 cases): Paired patient-clustered difference
    (`Autonomous - Teacher-Forced`) on `Completion_Hard` (pp),
-   `Self_RDA / Final_RDA` (pp), and `Depth` (0-4), with 95% cluster-bootstrap
-   CIs and paired cluster permutation p-value (NOT pooled into secondary Holm).
+   `Self_RDA / Final_RDA` (pp), `Depth` (0-4, case-mean), and
+   `Final_Decision_OwnChain_vs_GT_RDA` (pp: the upstream `GT_RDA` column, which in
+   autonomous mode holds the final decision scored on the model's OWN chain), with
+   95% cluster-bootstrap CIs and paired cluster permutation p-value (NOT pooled
+   into secondary Holm). `Completion_Hard` is structurally near-invariant between
+   modes (per-step answers are scored against GT in both), so the own-chain final
+   decision carries the E1 effect.
 2. Primary E2 (340 Stage 1 paired cases): Paired patient-clustered difference
    (`Real ECG - Blank ECG`) on `Step1_Accuracy` (`criterion_selection`, pp),
    `Depth` (0-4), and `IDA` (pp), with 95% cluster-bootstrap CIs and paired
@@ -19,6 +24,12 @@ Computes:
    all 17 diagnoses + overall comparison): per-diagnosis paired
    patient-clustered diffs with `small_support: n_cases < 20` flags, raw
    p-values, `holm_adjusted_p`, and `holm_significant_0_05`.
+
+Depth is reported two ways (see `depth_aggregation` in the JSON):
+- `Depth (loop-pooled)` = sum(Depth * n_Depth) / sum(n_Depth) over finding loops;
+  matches upstream `total.csv` and the summary JSONs.
+- `Depth (case-mean)` = unweighted mean of per-case Depth; this is what the
+  patient-clustered paired tests resample.
 
 Outputs:
 - `results/gate3/stats/ecg_gate3_statistical_report.json`
@@ -45,10 +56,17 @@ DEFAULT_ECGR1_FULL = pathlib.Path("results/gate3/audits/per_case_ecgr1_full.json
 DEFAULT_QWEN3VL_STAGE1 = pathlib.Path("results/gate3/audits/per_case_qwen3vl_stage1.json")
 DEFAULT_BLANK_STAGE1 = pathlib.Path("results/gate3/ecg-blank-stage1/per_case_metrics.json")
 DEFAULT_AUTONOMOUS_FULL = pathlib.Path("results/gate3/ecg-autonomous-full/per_case_metrics.json")
+DEFAULT_BLANK_TOTAL_CSV = pathlib.Path("results/gate3/ecg-blank-stage1/total.csv")
 DEFAULT_OUT_JSON = pathlib.Path("results/gate3/stats/ecg_gate3_statistical_report.json")
 DEFAULT_OUT_MD = pathlib.Path("results/gate3/stats/ecg_gate3_tables.md")
 
 PCT_METRICS = frozenset({"Completion_Hard", "Self_RDA", "GT_RDA", "IDA", "Step1_Accuracy"})
+
+# E1 co-primary: the upstream evaluator's `GT_RDA` column assumes teacher forcing. In
+# autonomous mode the history holds the model's own answers, so that same column is the
+# final decision scored on the model's own chain. Reported under an explicit name.
+OWN_CHAIN_METRIC = "Final_Decision_OwnChain_vs_GT_RDA"
+OWN_CHAIN_SOURCE_COLUMN = "GT_RDA"
 
 _METRIC_ALIASES: dict[str, tuple[str, ...]] = {
     "Completion_Hard": ("Completion_Hard", "completion_hard"),
@@ -217,6 +235,9 @@ def load_per_case_records(
             val = _resolve_metric(rec, canonical)
             if val is not None:
                 entry[canonical] = val
+        if "Depth" in entry:
+            n_depth = rec.get("n_Depth")
+            entry["n_Depth"] = int(n_depth) if n_depth is not None else 1
         normalized.append(entry)
 
     # Convert fractional [0, 1] accuracy metrics to percentage points [0, 100].
@@ -295,6 +316,7 @@ def compute_paired_metric(
     perm = paired_cluster_permutation_pvalue(
         paired, a_key="metric_a", b_key="metric_b", patient_key="patient_id", n_perm=n_perm, seed=seed
     )
+    discordant = [r["case_key"] for r in paired if r["metric_a"] != r["metric_b"]]
     return {
         "metric": metric,
         "unit": "percentage_points" if metric in PCT_METRICS else "score_0_4",
@@ -317,6 +339,8 @@ def compute_paired_metric(
         "se_boot": diff_ci["se_boot"],
         "p_value": perm["p_value"],
         "discordant_patients": perm["discordant_patients"],
+        "discordant_cases": len(discordant),
+        "discordant_case_keys": discordant if len(discordant) <= 10 else None,
         "n_cases": diff_ci["n_cases"],
         "n_patients": diff_ci["n_patients"],
         "unmatched_a": unmatched_a,
@@ -335,15 +359,21 @@ def compute_primary_e1(
     n_perm: int = 5000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Primary E1: Autonomous - Teacher-Forced on Completion_Hard, Self_RDA/Final_RDA, Depth."""
+    """Primary E1: Autonomous - Teacher-Forced on Completion_Hard, Self_RDA/Final_RDA, Depth,
+    and the own-chain final decision (`GT_RDA` column of each arm)."""
     metrics: dict[str, Any] = {}
-    for metric in ("Completion_Hard", "Self_RDA", "Depth"):
+    for out_name, metric in (
+        ("Completion_Hard", "Completion_Hard"),
+        ("Self_RDA", "Self_RDA"),
+        ("Depth", "Depth"),
+        (OWN_CHAIN_METRIC, OWN_CHAIN_SOURCE_COLUMN),
+    ):
         has_a = any(metric in r for r in autonomous_records)
         has_b = any(metric in r for r in teacher_forced_records)
         if not (has_a and has_b):
-            metrics[metric] = {"status": "unavailable_in_input"}
+            metrics[out_name] = {"status": "unavailable_in_input"}
             continue
-        metrics[metric] = compute_paired_metric(
+        res = compute_paired_metric(
             autonomous_records,
             teacher_forced_records,
             metric,
@@ -353,10 +383,38 @@ def compute_primary_e1(
             n_perm=n_perm,
             seed=seed,
         )
+        if metric == "Depth":
+            res["aggregation"] = "case-mean"
+        if out_name == OWN_CHAIN_METRIC:
+            res["metric"] = OWN_CHAIN_METRIC
+            res["source_column"] = OWN_CHAIN_SOURCE_COLUMN
+            res["note"] = (
+                "Upstream GT_RDA column. Teacher-forced: final decision after a GT-filled history. "
+                "Autonomous: final decision after the model's OWN chain (column name assumes teacher forcing)."
+            )
+        metrics[out_name] = res
+
+    ch = metrics.get("Completion_Hard", {})
+    oc = metrics.get(OWN_CHAIN_METRIC, {})
+    footnote = None
+    if "diff" in ch and "diff" in oc:
+        ch_keys = ch.get("discordant_case_keys") or []
+        footnote = (
+            "Completion_Hard is structurally near-invariant between modes: every step answer is scored "
+            "against GT in both, and under deterministic decoding an autonomous completion implies a "
+            f"teacher-forced completion ({ch['discordant_cases']} discordant case"
+            f"{'' if ch['discordant_cases'] == 1 else 's'}"
+            f"{', ' + ', '.join('id=' + str(k) for k in ch_keys) if ch_keys else ''}). "
+            f"The final decision on the model's own chain moves {oc['diff']:+.2f} pp "
+            f"({oc['arm_a']['mean']:.2f}% vs {oc['arm_b']['mean']:.2f}%; "
+            f"{oc['discordant_cases']} discordant cases), so it carries the E1 effect."
+        )
     return {
         "status": "completed",
         "endpoint": "Primary E1 (Autonomous vs Teacher-Forced)",
         "pooled_into_secondary_holm": False,
+        "co_primary": OWN_CHAIN_METRIC,
+        "footnote": footnote,
         "metrics": metrics,
     }
 
@@ -387,6 +445,8 @@ def compute_primary_e2(
             n_perm=n_perm,
             seed=seed,
         )
+        if metric == "Depth":
+            metrics[metric]["aggregation"] = "case-mean"
     return {
         "status": "completed",
         "endpoint": "Primary E2 (Real ECG vs Blank ECG, Stage 1 paired)",
@@ -545,6 +605,61 @@ def compute_secondary_family(
     }
 
 
+def depth_aggregations(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Return loop-pooled and case-mean Depth for one arm.
+
+    loop-pooled = sum(Depth * n_Depth) / sum(n_Depth) (matches upstream total.csv);
+    case-mean = unweighted mean of per-case Depth (what the paired tests resample).
+    """
+    rows = [r for r in records if "Depth" in r]
+    if not rows:
+        return {"status": "unavailable_in_input"}
+    n_loops = sum(int(r.get("n_Depth", 1)) for r in rows)
+    pooled = sum(float(r["Depth"]) * int(r.get("n_Depth", 1)) for r in rows) / n_loops
+    case_mean = sum(float(r["Depth"]) for r in rows) / len(rows)
+    return {
+        "loop_pooled": pooled,
+        "case_mean": case_mean,
+        "n_cases": len(rows),
+        "n_loops": n_loops,
+    }
+
+
+def step1_per_case_vs_loop_level(
+    blank_records: Sequence[Mapping[str, Any]] | None,
+    blank_total_csv: pathlib.Path | None,
+) -> dict[str, Any]:
+    """Contrast per-case Step1_Accuracy with upstream loop-level criterion_selection accuracy."""
+    out: dict[str, Any] = {
+        "note": (
+            "Step1_Accuracy is per case (first criterion-selection step of each case). "
+            "total.csv criterion_selection_accuracy_w_gt is per finding loop (every criterion-selection "
+            "step across all loops). They are different denominators, not a discrepancy."
+        )
+    }
+    if blank_records:
+        rows = [r for r in blank_records if "Step1_Accuracy" in r]
+        correct = sum(1 for r in rows if float(r["Step1_Accuracy"]) > 0.0)
+        out["blank_per_case"] = {
+            "correct": correct,
+            "total": len(rows),
+            "pct": 100.0 * correct / len(rows) if rows else None,
+        }
+    if blank_total_csv is not None and blank_total_csv.is_file():
+        with blank_total_csv.open("r", encoding="utf-8", newline="") as fh:
+            row = next(csv.DictReader(fh), None)
+        if row and row.get("criterion_selection_total_w_gt"):
+            tot = int(float(row["criterion_selection_total_w_gt"]))
+            cor = int(float(row["criterion_selection_correct_w_gt"]))
+            out["blank_loop_level"] = {
+                "correct": cor,
+                "total": tot,
+                "pct": 100.0 * cor / tot if tot else None,
+                "source": str(blank_total_csv),
+            }
+    return out
+
+
 def _fmt_num(val: Any, digits: int = 2) -> str:
     if val is None or isinstance(val, str):
         return "n/a"
@@ -556,6 +671,14 @@ def _fmt_p(val: Any) -> str:
         return "n/a"
     p = float(val)
     return f"{p:.4f}" if p >= 0.0001 else f"{p:.2e}"
+
+
+def _row_label(metric: str, m: Mapping[str, Any]) -> str:
+    if metric == "Depth":
+        return "Depth (case-mean)"
+    if metric == OWN_CHAIN_METRIC:
+        return f"**{OWN_CHAIN_METRIC}**"
+    return metric
 
 
 def render_markdown_tables(report: Mapping[str, Any]) -> str:
@@ -580,16 +703,24 @@ def render_markdown_tables(report: Mapping[str, Any]) -> str:
             "|---|---|---|---|---|---|",
         ])
         for metric, m in e1["metrics"].items():
+            label = _row_label(metric, m)
             if "diff" not in m:
-                lines.append(f"| {metric} | n/a | n/a | n/a | n/a | n/a |")
+                lines.append(f"| {label} | n/a | n/a | n/a | n/a | n/a |")
                 continue
             a = m["arm_a"]
             b = m["arm_b"]
             lines.append(
-                f"| {metric} | {_fmt_num(a['mean'])} [{_fmt_num(a['ci_low'])}, {_fmt_num(a['ci_high'])}] | "
+                f"| {label} | {_fmt_num(a['mean'])} [{_fmt_num(a['ci_low'])}, {_fmt_num(a['ci_high'])}] | "
                 f"{_fmt_num(b['mean'])} [{_fmt_num(b['ci_low'])}, {_fmt_num(b['ci_high'])}] | "
                 f"{_fmt_num(m['diff'])} [{_fmt_num(m['ci_low'])}, {_fmt_num(m['ci_high'])}] | "
                 f"{_fmt_p(m['p_value'])} | {m['n_cases']} ({m['n_patients']}) |"
+            )
+        if e1.get("footnote"):
+            lines.extend(["", f"Note (E1): {e1['footnote']}"])
+        if OWN_CHAIN_METRIC in e1["metrics"]:
+            lines.append(
+                f"Note (`{OWN_CHAIN_METRIC}`): upstream `GT_RDA` column; in autonomous mode it holds the final "
+                "decision on the model's own chain (the column name assumes teacher forcing)."
             )
 
     lines.extend(["", "## Primary E2: Real ECG vs Blank ECG (Stage 1 Paired)", ""])
@@ -602,17 +733,53 @@ def render_markdown_tables(report: Mapping[str, Any]) -> str:
             "|---|---|---|---|---|---|",
         ])
         for metric, m in e2["metrics"].items():
+            label = _row_label(metric, m)
             if "diff" not in m:
-                lines.append(f"| {metric} | n/a | n/a | n/a | n/a | n/a |")
+                lines.append(f"| {label} | n/a | n/a | n/a | n/a | n/a |")
                 continue
             a = m["arm_a"]
             b = m["arm_b"]
             lines.append(
-                f"| {metric} | {_fmt_num(a['mean'])} [{_fmt_num(a['ci_low'])}, {_fmt_num(a['ci_high'])}] | "
+                f"| {label} | {_fmt_num(a['mean'])} [{_fmt_num(a['ci_low'])}, {_fmt_num(a['ci_high'])}] | "
                 f"{_fmt_num(b['mean'])} [{_fmt_num(b['ci_low'])}, {_fmt_num(b['ci_high'])}] | "
                 f"{_fmt_num(m['diff'])} [{_fmt_num(m['ci_low'])}, {_fmt_num(m['ci_high'])}] | "
                 f"{_fmt_p(m['p_value'])} | {m['n_cases']} ({m['n_patients']}) |"
             )
+
+        s1 = report.get("step1_accuracy_note") or {}
+        pc = s1.get("blank_per_case")
+        ll = s1.get("blank_loop_level")
+        if pc:
+            txt = f"Note (Step1_Accuracy): per case, blank {pc['correct']}/{pc['total']} = {_fmt_num(pc['pct'])}%"
+            if ll:
+                txt += (
+                    f"; upstream loop-level `criterion_selection_accuracy_w_gt` is a different denominator "
+                    f"(blank {ll['correct']}/{ll['total']} = {_fmt_num(ll['pct'])}%)"
+                )
+            lines.extend(["", txt + "."])
+
+    da = report.get("depth_aggregation") or {}
+    if any(isinstance(v, Mapping) and "loop_pooled" in v for v in da.values()):
+        lines.extend([
+            "",
+            "## Depth: Loop-Pooled vs Case-Mean",
+            "",
+            "| Arm | Depth (loop-pooled) | Depth (case-mean) | n_cases | n_loops |",
+            "|---|---|---|---|---|",
+        ])
+        for arm, v in da.items():
+            if not isinstance(v, Mapping) or "loop_pooled" not in v:
+                continue
+            lines.append(
+                f"| {arm} | {_fmt_num(v['loop_pooled'], 3)} | {_fmt_num(v['case_mean'], 3)} | "
+                f"{v['n_cases']} | {v['n_loops']} |"
+            )
+        lines.extend([
+            "",
+            "Note (Depth): `Depth (loop-pooled)` = sum(Depth x n_Depth) / sum(n_Depth) over finding loops "
+            "(matches upstream `total.csv` and summary JSONs). `Depth (case-mean)` = unweighted mean over cases; "
+            "the paired E1/E2 tests above resample this one. The two can differ in either direction.",
+        ])
 
     lines.extend(["", "## Secondary Family: Qwen3-VL-8B vs ECG-R1-8B-RL (Holm-Corrected)", ""])
     sec = report["secondary_family"]
@@ -655,6 +822,7 @@ def build_gate3_report(
     qwen3vl_stage1_path: pathlib.Path = DEFAULT_QWEN3VL_STAGE1,
     blank_stage1_path: pathlib.Path = DEFAULT_BLANK_STAGE1,
     autonomous_full_path: pathlib.Path = DEFAULT_AUTONOMOUS_FULL,
+    blank_total_csv_path: pathlib.Path | None = DEFAULT_BLANK_TOTAL_CSV,
     ptbxl_db_path: pathlib.Path | None = None,
     allow_partial: bool = False,
     n_boot: int = 2000,
@@ -729,8 +897,20 @@ def build_gate3_report(
             ],
         }
 
+    arm_names = {
+        "autonomous_full": "Autonomous (full)",
+        "qwen3vl_full": "Teacher-Forced (full)",
+        "ecgr1_full": "ECG-R1-8B-RL (full)",
+        "qwen3vl_stage1": "Real ECG (Stage 1)",
+        "blank_stage1": "Blank ECG (Stage 1)",
+    }
+    depth_aggregation = {
+        arm_names[k]: depth_aggregations(loaded[k]) for k in arm_names if k in loaded
+    }
+    step1_note = step1_per_case_vs_loop_level(loaded.get("blank_stage1"), blank_total_csv_path)
+
     return {
-        "schema_version": "gate3-ecg-stats-v1",
+        "schema_version": "gate3-ecg-stats-v2",
         "config": {
             "cluster_unit": "patient_id",
             "n_boot": n_boot,
@@ -743,6 +923,8 @@ def build_gate3_report(
         "primary_e1": primary_e1,
         "primary_e2": primary_e2,
         "secondary_family": secondary_family,
+        "depth_aggregation": depth_aggregation,
+        "step1_accuracy_note": step1_note,
     }
 
 
@@ -753,6 +935,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--qwen3vl-stage1", type=pathlib.Path, default=DEFAULT_QWEN3VL_STAGE1)
     ap.add_argument("--blank-stage1", type=pathlib.Path, default=DEFAULT_BLANK_STAGE1)
     ap.add_argument("--autonomous-full", type=pathlib.Path, default=DEFAULT_AUTONOMOUS_FULL)
+    ap.add_argument("--blank-total-csv", type=pathlib.Path, default=DEFAULT_BLANK_TOTAL_CSV,
+                    help="Upstream total.csv of the blank-ECG run (loop-level Step 1 footnote)")
     ap.add_argument("--ptbxl-db", type=pathlib.Path, default=None, help="Optional ptbxl_database.csv for ecg_id->patient_id")
     ap.add_argument("--output-json", type=pathlib.Path, default=DEFAULT_OUT_JSON)
     ap.add_argument("--output-md", type=pathlib.Path, default=DEFAULT_OUT_MD)
@@ -770,6 +954,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             qwen3vl_stage1_path=args.qwen3vl_stage1,
             blank_stage1_path=args.blank_stage1,
             autonomous_full_path=args.autonomous_full,
+            blank_total_csv_path=args.blank_total_csv,
             ptbxl_db_path=args.ptbxl_db,
             allow_partial=args.allow_partial,
             n_boot=args.n_boot,

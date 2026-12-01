@@ -32,6 +32,24 @@ from tools import sanitize_trace as st  # noqa: E402
 SLUGS = ("01-medmarks", "02-mindguard", "03-ecg-reasoning", "04-reg-uncertainty")
 DENY_TERMS = ("rw" + "th", "aac" + "hen")
 
+# Paper 2 cluster count: `--conv-col auto` rebuilds strict-prefix conversation chains
+# (run log `logs/mindguard/20261130T215337Z_gpu-run.log`; docs/CONTRACTS.md C2).
+MINDGUARD_N_CHAINS = 91
+MINDGUARD_N_UNSAFE_CHAINS = 18
+
+# Paper 4 verdict scope (locked primary ROI vs sensitivity ROI).
+P4_VERDICT_SCOPE_TEMPLATE = (
+    "falsified on locked primary ROI organ_union (trans r={ou_t:.3f} [{ou_t_lo:.3f}, {ou_t_hi:.3f}], "
+    "affine r={ou_a:.3f}; {n_pairs} pairs); reproduced on body_hu sensitivity ROI "
+    "(r={bh_t:.3f}/{bh_a:.3f}/{bh_b:.3f}/{bh_n:.3f}); AURC < mean error holds in both ROIs "
+    "({aurc_lo:.3f}\u2013{aurc_hi:.1f})"
+)
+
+OWN_CHAIN_FOOTNOTE = (
+    "Upstream evaluator column GT_RDA assumes teacher forcing; in autonomous mode that column holds "
+    "the final decision scored on the model's own chain."
+)
+
 
 def resolve_source_root(target_root: pathlib.Path, source_root: Optional[pathlib.Path] = None) -> pathlib.Path:
     """Resolve where ``results/phase1b`` and ``results/gate2`` live.
@@ -214,7 +232,9 @@ def _sync_paper2(source_root: pathlib.Path) -> Tuple[Dict[str, float], Dict[str,
     verdict = {
         "verdict": "verified",
         "reason": (
-            f"1,134 turns across 67 conversations (n_boot=2000, seed=42): "
+            f"1,134 turns across {MINDGUARD_N_CHAINS} reconstructed conversation chains "
+            f"({MINDGUARD_N_UNSAFE_CHAINS} unsafe, --conv-col auto; paper Table 1 uses n=17 unsafe) "
+            f"(n_boot=2000, seed=42): "
             f"MindGuard-8B FPR@90 {metrics['mindguard_8b_fpr']:.4f} / AUROC {metrics['mindguard_8b_auroc']:.4f} "
             f"vs Qwen3Guard-8B (strict) {metrics['qwen3guard_8b_fpr']:.4f} / {metrics['qwen3guard_8b_auroc']:.4f}; "
             f"MindGuard-4B {metrics['mindguard_4b_fpr']:.4f} / {metrics['mindguard_4b_auroc']:.4f} "
@@ -286,6 +306,71 @@ def _build_17dx_rows(qwen_dx: Dict[str, Dict[str, Any]], ecgr1_dx: Dict[str, Dic
             ) if k in e},
         })
     return rows
+
+
+def _blank_ida_localization(results_dir: pathlib.Path) -> Dict[str, Any]:
+    """Per-diagnosis IDA hits on the blank canvas (where the residual IDA sits)."""
+    hits: Dict[str, Dict[str, int]] = {}
+    total_correct = 0
+    total_n = 0
+    for csv_path in sorted(results_dir.glob("*.csv")):
+        if csv_path.name == "total.csv":
+            continue
+        with csv_path.open("r", encoding="utf-8", newline="") as fh:
+            row = next(csv.DictReader(fh), None)
+        if not row or not row.get("idq_total"):
+            continue
+        correct = int(float(row["idq_correct"]))
+        n = int(float(row["idq_total"]))
+        total_correct += correct
+        total_n += n
+        if correct:
+            hits[csv_path.stem] = {"correct": correct, "total": n}
+    return {"correct": total_correct, "total": total_n, "diagnoses_with_hits": hits}
+
+
+def _gate3_headline(
+    metrics: Dict[str, float],
+    auto_block: Dict[str, Any],
+    blank_block: Dict[str, Any],
+    stats: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Short, display-ready Gate 3 numbers shared by Space 03, the static explainer and publish."""
+    if auto_block.get("status") != "measured" or blank_block.get("status") != "measured":
+        return {"status": "PENDING GATE 3"}
+    e1 = ((stats.get("primary_e1") or {}).get("metrics") or {})
+    oc = e1.get("Final_Decision_OwnChain_vs_GT_RDA") or {}
+    ch = e1.get("Completion_Hard") or {}
+    depth = stats.get("depth_aggregation") or {}
+    loc = blank_block.get("ida_localization") or {}
+    return {
+        "status": "measured",
+        "c3_e1": {
+            "n_cases": auto_block.get("merged_predictions"),
+            "completion_hard": metrics.get("autonomous_completion_hard"),
+            "completion_hard_discordant_cases": ch.get("discordant_cases"),
+            "own_chain_decision": metrics.get("autonomous_own_chain_decision"),
+            "teacher_forced_gt_rda": metrics.get("gt_rda"),
+            "diff_pp": oc.get("diff", auto_block.get("own_chain_decision_diff_pp")),
+            "diff_ci": [oc.get("ci_low"), oc.get("ci_high")] if oc else None,
+            "p_value": oc.get("p_value"),
+            "discordant_cases": oc.get("discordant_cases"),
+            "self_rda": metrics.get("autonomous_self_rda"),
+            "note": OWN_CHAIN_FOOTNOTE,
+        },
+        "c3_e2": {
+            "n_cases": blank_block.get("merged_predictions"),
+            "ida": metrics.get("blank_ecg_ida"),
+            "ida_correct": loc.get("correct"),
+            "ida_total": loc.get("total"),
+            "real_stage1_ida": blank_block.get("real_stage1_ida"),
+            "ida_localized_to": loc.get("diagnoses_with_hits"),
+            "step1_accuracy": metrics.get("blank_ecg_step1"),
+            "gt_rda": metrics.get("blank_ecg_gt_rda"),
+            "depth_loop_pooled": metrics.get("blank_ecg_depth"),
+        },
+        "depth_aggregation": depth or None,
+    }
 
 
 def _sync_paper3(
@@ -365,10 +450,18 @@ def _sync_paper3(
             metrics["autonomous_depth"] = float(am["Depth"])
         if "Self_RDA" in am:
             metrics["autonomous_self_rda"] = float(am["Self_RDA"])
+        if "GT_RDA" in am:
+            # Upstream GT_RDA slot = final decision on the model's OWN chain in autonomous mode.
+            metrics["autonomous_own_chain_decision"] = float(am["GT_RDA"])
+        own = metrics.get("autonomous_own_chain_decision")
         auto_block = {
             "status": "measured",
             "run_id": sa.get("run_id"),
             "merged_predictions": sa.get("merged_predictions"),
+            "own_chain_decision": own,
+            "teacher_forced_gt_rda": metrics["gt_rda"],
+            "own_chain_decision_diff_pp": (own - metrics["gt_rda"]) if own is not None else None,
+            "own_chain_decision_note": OWN_CHAIN_FOOTNOTE,
             "metrics": am,
             "bootstrap": (sa.get("bootstrap") or {}).get("metrics"),
         }
@@ -385,12 +478,21 @@ def _sync_paper3(
             metrics["blank_ecg_step1"] = float(step1_val)
         if "Depth" in bm:
             metrics["blank_ecg_depth"] = float(bm["Depth"])
+        if "IDA" in bm:
+            metrics["blank_ecg_ida"] = float(bm["IDA"])
+        if "GT_RDA" in bm:
+            metrics["blank_ecg_gt_rda"] = float(bm["GT_RDA"])
         blank_block = {
             "status": "measured",
             "run_id": sb.get("run_id"),
             "merged_predictions": sb.get("merged_predictions"),
             "step1_accuracy": metrics.get("blank_ecg_step1"),
             "depth": metrics.get("blank_ecg_depth"),
+            "depth_aggregation": "loop-pooled",
+            "ida": metrics.get("blank_ecg_ida"),
+            "gt_rda": metrics.get("blank_ecg_gt_rda"),
+            "real_stage1_ida": ((s1_data or {}).get("metrics") or {}).get("IDA"),
+            "ida_localization": _blank_ida_localization(blank_path.parent),
             "metrics": bm,
             "bootstrap": (sb.get("bootstrap") or {}).get("metrics"),
         }
@@ -399,16 +501,30 @@ def _sync_paper3(
     if gate3_stats_path is not None:
         gate3_stats_block = _read_json(gate3_stats_path)
         gate3_stats_block.setdefault("status", "measured")
+    headline = _gate3_headline(metrics, auto_block, blank_block, gate3_stats_block)
 
     qwen_dx = _parse_dx_csvs(source_root / "results/gate2/ecg-full/results")
     ecgr1_dx = _parse_dx_csvs(source_root / "results/gate2/ecg-r1/results")
     dx_rows = _build_17dx_rows(qwen_dx, ecgr1_dx)
 
-    gate3_suffix = (
-        " Gate 3 (C3-E1 autonomous & C3-E2 blank-ECG): PENDING GATE 3."
-        if auto_path is None or blank_path is None
-        else " Gate 3 C3-E1 and C3-E2 measured."
-    )
+    if auto_path is None or blank_path is None:
+        gate3_suffix = " Gate 3 (C3-E1 autonomous & C3-E2 blank-ECG): PENDING GATE 3."
+    else:
+        parts = [" Gate 3 measured."]
+        if "autonomous_own_chain_decision" in metrics:
+            parts.append(
+                f" C3-E1 autonomous: Completion_Hard {metrics.get('autonomous_completion_hard', float('nan')):.2f}%, "
+                f"final decision on own chain {metrics['autonomous_own_chain_decision']:.2f}% vs "
+                f"{metrics['gt_rda']:.2f}% teacher-forced "
+                f"({metrics['autonomous_own_chain_decision'] - metrics['gt_rda']:+.2f} pp)."
+            )
+        if "blank_ecg_ida" in metrics:
+            parts.append(
+                f" C3-E2 blank ECG (340 Stage 1 cases): IDA {metrics['blank_ecg_ida']:.2f}%, "
+                f"GT_RDA {metrics.get('blank_ecg_gt_rda', float('nan')):.2f}%, "
+                f"Step1_Accuracy {metrics.get('blank_ecg_step1', float('nan')):.2f}%."
+            )
+        gate3_suffix = "".join(parts)
     verdict = {
         "verdict": "verified",
         "reason": (
@@ -463,10 +579,39 @@ def _sync_paper3(
             "c3_e1_autonomous": auto_block,
             "c3_e2_blank_ecg": blank_block,
             "statistical_report": gate3_stats_block,
+            "headline": headline,
         },
         "dx_breakdown": dx_rows,
     }
     return metrics, verdict, log_text, extra_payload
+
+
+def _p4_verdict_scope(s4: Dict[str, Any]) -> str:
+    """Formal verdict stays `falsified`; this string scopes it to the locked primary ROI."""
+    per_gt = s4["per_gt"]
+    ou_t = per_gt["translation"]["organ_union"]["pearson_r"]
+    aurc_fracs: List[float] = []
+    for gt in ("translation", "affine", "ants", "bspline"):
+        for roi in ("organ_union", "body_hu"):
+            frac = per_gt[gt][roi].get("frac_aurc_below_mean")
+            if frac is not None:
+                aurc_fracs.append(float(frac))
+    text = P4_VERDICT_SCOPE_TEMPLATE.format(
+        ou_t=float(ou_t["mean"]),
+        ou_t_lo=float(ou_t["ci_low"]),
+        ou_t_hi=float(ou_t["ci_high"]),
+        ou_a=float(per_gt["affine"]["organ_union"]["pearson_r"]["mean"]),
+        n_pairs=int(s4.get("n_pairs") or 40),
+        bh_t=float(per_gt["translation"]["body_hu"]["pearson_r"]["mean"]),
+        bh_a=float(per_gt["affine"]["body_hu"]["pearson_r"]["mean"]),
+        bh_b=float(per_gt["bspline"]["body_hu"]["pearson_r"]["mean"]),
+        bh_n=float(per_gt["ants"]["body_hu"]["pearson_r"]["mean"]),
+        aurc_lo=min(aurc_fracs) if aurc_fracs else 0.0,
+        aurc_hi=max(aurc_fracs) if aurc_fracs else 0.0,
+    )
+    if not aurc_fracs:  # never invent the AURC fraction when the summary lacks it
+        text = text.split("; AURC < mean error")[0]
+    return text
 
 
 def _sync_paper4(source_root: pathlib.Path) -> Tuple[Dict[str, float], Dict[str, Any], str, Dict[str, Any]]:
@@ -490,16 +635,18 @@ def _sync_paper4(source_root: pathlib.Path) -> Tuple[Dict[str, float], Dict[str,
         "body_hu_r_ants": float(per_gt["ants"]["body_hu"]["pearson_r"]["mean"]),
         "body_hu_r_bspline": float(per_gt["bspline"]["body_hu"]["pearson_r"]["mean"]),
     }
+    scope = _p4_verdict_scope(s4)
     verdict = {
         "verdict": "falsified",
+        "scope": scope,
         "reason": (
-            f"Falsified on locked primary organ_union ROI (40 Learn2Reg Abdomen CT pairs, n_failed=0, "
-            f"convention cosine={s4['convention_check']['cosine']:.5f}): "
-            f"translation r={metrics['r_translation']:.4f} (< 0.4), affine r={metrics['r_affine']:.4f} (< 0.4), "
-            f"ANTs r={metrics['r_ants']:.4f}, bspline r={metrics['r_bspline']:.4f}. "
-            f"Sensitivity ROI (body_hu) tracks paper: translation r={metrics['body_hu_r_translation']:.4f}, "
-            f"affine r={metrics['body_hu_r_affine']:.4f}, ANTs r={metrics['body_hu_r_ants']:.4f}, "
-            f"bspline r={metrics['body_hu_r_bspline']:.4f}. Brain MRI excluded (DUA)."
+            f"{scope[0].upper()}{scope[1:]}. "
+            f"Detail (Learn2Reg Abdomen CT, n_failed=0, convention cosine={s4['convention_check']['cosine']:.5f}): "
+            f"organ_union translation r={metrics['r_translation']:.4f}, affine r={metrics['r_affine']:.4f}, "
+            f"bspline r={metrics['r_bspline']:.4f}, ANTs r={metrics['r_ants']:.4f}; "
+            f"body_hu translation r={metrics['body_hu_r_translation']:.4f}, affine r={metrics['body_hu_r_affine']:.4f}, "
+            f"bspline r={metrics['body_hu_r_bspline']:.4f}, ANTs r={metrics['body_hu_r_ants']:.4f}. "
+            f"Brain MRI excluded (DUA)."
         ),
         "run_id": "full-p4-20261201",
         "source": str(p4_path.relative_to(source_root)),
@@ -539,6 +686,7 @@ def _sync_paper4(source_root: pathlib.Path) -> Tuple[Dict[str, float], Dict[str,
             for gt in ("translation", "affine", "ants", "bspline")
         },
         "scope_note": "Abdomen CT only; Brain MRI excluded (DUA).",
+        "verdict_scope": scope,
     }
     return metrics, verdict, log_text, paper4_summary
 

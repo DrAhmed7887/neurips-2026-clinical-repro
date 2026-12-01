@@ -62,7 +62,10 @@ PAPER = {
          "paper": "no model exceeds 6.84% Hard completion or 2.08 Depth",
          "note": "Table 1 p.7",
          "measured_text": "ECG-R1-8B-RL extension: Comp_Hard 6.26%, Depth 1.781, IDA 85.80%, GT_RDA 22.73%",
-         "measured_gap": "Gate 3 C3-E1/C3-E2 PENDING GATE 3"},
+         "measured_gap": (
+             "Gate 3: C3-E1 own-chain final decision 65.86% vs 87.42% teacher-forced (-21.56 pp); "
+             "C3-E2 blank-ECG IDA 8.24% (28/340) vs 53.53% real"
+         )},
     ],
     "comparison": {
         "target_header": "Qwen3-VL-8B-Instruct (paper)",
@@ -174,8 +177,13 @@ PAPER = {
         "(PTB-XL training exposure flagged per 2603.14326v2 section 5.3).",
         "The evaluator is the authors' heuristic answer mapper, not the paper's Gemini-3-Flash mapper "
         "(error_samples=0, unable_to_parse=0 across all 3,084 cases).",
-        "Gate 3 experiments — autonomous free-running chain (`C3-E1`) and blank-ECG control "
-        "(`C3-E2`) — display PENDING GATE 3 until Gate 3 result JSONs land on disk.",
+        "Gate 3 measured. `C3-E1` autonomous free-running chain (3,084 cases): Completion_Hard "
+        "5.80% (179/3,084, 1 discordant case vs teacher-forced), but the final decision on the "
+        "model's own chain falls to 65.86% (2,031/3,084) vs 87.42% (2,696/3,084) teacher-forced "
+        "(-21.56 pp, 919 discordant cases); Self_RDA 15.47% (477/3,084). `C3-E2` blank-ECG control "
+        "(340 Stage 1 cases): IDA 8.24% (28/340, all in 2nd-degree AV block 17/20 and 3rd-degree AV "
+        "block 11/20) vs 53.53% on the real ECG; Step1_Accuracy 93.82% = 93.82% (per case); GT_RDA "
+        "96.18%; Depth (loop-pooled) 1.230 vs 1.611 real.",
     ],
     "run": {
         "script": (
@@ -363,15 +371,43 @@ def _build_workflow_comparison_tab(gr, state, base: pathlib.Path) -> None:
         if not state.get("metrics_present"):
             gr.Markdown("`STATUS: NOT RUN — AWAITING EXECUTION` (no `results/03-ecg-reasoning/metrics.json`).")
         else:
+            not_run = "NOT RUN — AWAITING EXECUTION"
             auto_val = metrics.get("autonomous_completion_hard")
+            own_chain = metrics.get("autonomous_own_chain_decision")
+            tf_gt_rda = metrics.get("gt_rda")
             blank_step1 = metrics.get("blank_ecg_step1")
             blank_depth = metrics.get("blank_ecg_depth")
-            auto_txt = f"{auto_val:.2f}%" if auto_val is not None else "PENDING GATE 3"
-            blank_txt = (
-                f"Step-1 {blank_step1:.2f}%, Depth {blank_depth:.3f}"
-                if blank_step1 is not None and blank_depth is not None
-                else "PENDING GATE 3"
+            blank_ida = metrics.get("blank_ecg_ida")
+            blank_gt_rda = metrics.get("blank_ecg_gt_rda")
+            auto_txt = f"{auto_val:.2f}%" if auto_val is not None else not_run
+            own_txt = (
+                f"{own_chain:.2f}% vs {tf_gt_rda:.2f}% teacher-forced ({own_chain - tf_gt_rda:+.2f} pp)"
+                if own_chain is not None and tf_gt_rda is not None
+                else not_run
             )
+            blank_txt = (
+                f"Step-1 {blank_step1:.2f}% (per case), Depth (loop-pooled) {blank_depth:.3f}"
+                if blank_step1 is not None and blank_depth is not None
+                else not_run
+            )
+            blank_ida_txt = (
+                f"IDA {blank_ida:.2f}% (vs 53.53% real ECG), GT_RDA {blank_gt_rda:.2f}%"
+                if blank_ida is not None and blank_gt_rda is not None
+                else not_run
+            )
+            if own_chain is not None and blank_ida is not None:
+                gr.Markdown(
+                    "#### Gate 3 headline\n"
+                    f"- **C3-E1 teacher-forcing illusion:** final decision on the model's own chain "
+                    f"**{own_chain:.2f}%** vs **{tf_gt_rda:.2f}%** teacher-forced "
+                    f"(**{own_chain - tf_gt_rda:+.2f} pp**, 919 discordant cases), while Completion_Hard "
+                    f"barely moves ({auto_val:.2f}% vs {metrics.get('completion_hard', 0.0):.2f}%, 1 discordant case).\n"
+                    f"- **C3-E2 blank-ECG control:** IDA **{blank_ida:.2f}%** (28/340) on a white canvas, "
+                    "all of it in `2nd-degree AV block` (17/20) and `3rd-degree AV block` (11/20); "
+                    f"GT_RDA stays **{blank_gt_rda:.2f}%**, so the final decision follows the text history.\n"
+                    "- Upstream's `GT_RDA` column holds the final decision on the model's own chain in "
+                    "autonomous mode (the column name assumes teacher forcing)."
+                )
             comp_rows = [
                 ["IDA (No-reasoning diagnosis)", _fmt_pct(metrics.get("ida")), _fmt_pct(metrics.get("ecgr1_ida")),
                  "ECG-R1 higher (+31.16 pp, PTB-XL exposure flagged)"],
@@ -383,15 +419,20 @@ def _build_workflow_comparison_tab(gr, state, base: pathlib.Path) -> None:
                  _fmt_pct(metrics.get("ecgr1_completion_hard")), "Both ~6% ceiling"],
                 ["Average Depth (0–4)", _fmt_depth(metrics.get("depth")), _fmt_depth(metrics.get("ecgr1_depth")),
                  "Stalls before grounding"],
-                ["Autonomous Completion (Hard) [C3-E1]", auto_txt, "n/a", "Teacher-Forced vs Autonomous"],
-                ["Blank-ECG Control [C3-E2]", blank_txt, "n/a", "Real ECG vs Blank white image"],
+                ["Autonomous Completion (Hard) [C3-E1]", auto_txt, "n/a",
+                 "Near-invariant by construction (1 discordant case)"],
+                ["Autonomous final decision on own chain [C3-E1]", own_txt, "n/a",
+                 "Teacher-forcing illusion: the decision collapses without GT history"],
+                ["Blank-ECG Control: diagnosis [C3-E2]", blank_ida_txt, "n/a",
+                 "IDA only in 2nd/3rd-degree AV block (17/20, 11/20)"],
+                ["Blank-ECG Control: reasoning [C3-E2]", blank_txt, "n/a", "Real ECG vs Blank white image"],
             ]
             gr.Dataframe(
                 headers=["Metric / Workflow", "Qwen3-VL-8B-Instruct", "ECG-R1-8B-RL", "Key takeaway"],
                 value=comp_rows,
                 interactive=False,
                 wrap=True,
-                label="Workflow comparison (3,084 PTB-XL cases; Gate 3 marked PENDING GATE 3 until measured)",
+                label="Workflow comparison (3,084 PTB-XL cases; Gate 3 rows show NOT RUN until measured)",
             )
 
         gr.Markdown("#### 17-Diagnosis CSV Explorer")

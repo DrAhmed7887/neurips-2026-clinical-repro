@@ -463,15 +463,19 @@ def _write_sync_fixtures(base: pathlib.Path, include_gate3: bool = False) -> Non
         auto.parent.mkdir(parents=True, exist_ok=True)
         auto.write_text(json.dumps({
             "run_id": "g3-auto", "merged_predictions": 3084,
-            "metrics": {"Completion_Hard": 3.25, "Depth": 1.40, "Self_RDA": 12.50},
+            "metrics": {"Completion_Hard": 3.25, "Depth": 1.40, "Self_RDA": 12.50, "GT_RDA": 61.0},
         }), encoding="utf-8")
         blank = base / "results/gate3/ecg-blank-stage1/summary_ecg_sharded.json"
         blank.parent.mkdir(parents=True, exist_ok=True)
         blank.write_text(json.dumps({
             "run_id": "g3-blank", "merged_predictions": 340,
-            "metrics": {"Depth": 0.85},
+            "metrics": {"Depth": 0.85, "IDA": 7.5, "GT_RDA": 95.0},
             "total_csv_raw": {"criterion_selection_accuracy_w_gt": "0.312"},
         }), encoding="utf-8")
+        (blank.parent / "second_degree_av_block.csv").write_text(
+            "idq_correct,idq_total\n17,20\n", encoding="utf-8")
+        (blank.parent / "anterior_ischemia.csv").write_text(
+            "idq_correct,idq_total\n0,20\n", encoding="utf-8")
 
 
 def test_sync_spaces_from_ledger_populates_metrics_and_handles_gate3(tmp_path):
@@ -514,6 +518,45 @@ def test_sync_spaces_from_ledger_populates_metrics_and_handles_gate3(tmp_path):
     assert m3["autonomous_completion_hard"] == pytest.approx(3.25)
     assert m3["blank_ecg_step1"] == pytest.approx(31.2)
     assert m3["blank_ecg_depth"] == pytest.approx(0.85)
+    assert m3["autonomous_own_chain_decision"] == pytest.approx(61.0)
+    assert m3["blank_ecg_ida"] == pytest.approx(7.5)
+    assert m3["blank_ecg_gt_rda"] == pytest.approx(95.0)
+    wf = json.loads((dst / "results/03-ecg-reasoning/workflow_summary.json").read_text())
+    g3 = wf["gate3"]
+    assert g3["c3_e1_autonomous"]["own_chain_decision"] == pytest.approx(61.0)
+    assert "own chain" in g3["c3_e1_autonomous"]["own_chain_decision_note"]
+    assert g3["c3_e2_blank_ecg"]["ida_localization"]["diagnoses_with_hits"] == {
+        "second_degree_av_block": {"correct": 17, "total": 20}}
+    assert g3["headline"]["status"] == "measured"
+    static2 = json.loads((dst / "spaces/03-ecg-explainer-static/data.json").read_text())
+    assert static2["paper3"]["gate3"]["c3_e2_blank_ecg"]["ida"] == pytest.approx(7.5)
+    v2 = json.loads((dst / "logs/02-mindguard/verdict.json").read_text())["reason"]
+    assert "91 reconstructed conversation chains" in v2 and "67 conversations" not in v2
+    v3 = json.loads((dst / "logs/03-ecg-reasoning/verdict.json").read_text())["reason"]
+    assert "final decision on own chain 61.00%" in v3
+    v4 = json.loads((dst / "logs/04-reg-uncertainty/verdict.json").read_text())
+    assert v4["verdict"] == "falsified"
+    assert v4["scope"].startswith("falsified on locked primary ROI organ_union (trans r=0.366")
+    assert "reproduced on body_hu sensitivity ROI (r=0.731/0.698/0.479/0.692)" in v4["scope"]
+
+
+_REAL_P3_METRICS = ROOT / "results" / "03-ecg-reasoning" / "metrics.json"
+
+
+@pytest.mark.skipif(not _REAL_P3_METRICS.is_file(), reason="synced Paper 3 metrics not on disk")
+def test_real_paper3_metrics_emit_gate3_headline_fields():
+    m = json.loads(_REAL_P3_METRICS.read_text(encoding="utf-8"))
+    assert m["autonomous_own_chain_decision"] == pytest.approx(65.856, abs=0.01)
+    assert m["blank_ecg_ida"] == pytest.approx(8.235, abs=0.01)
+    assert m["blank_ecg_gt_rda"] == pytest.approx(96.176, abs=0.01)
+    assert m["autonomous_own_chain_decision"] - m["gt_rda"] == pytest.approx(-21.56, abs=0.01)
+    static = json.loads((ROOT / "spaces/03-ecg-explainer-static/data.json").read_text(encoding="utf-8"))
+    head = static["paper3"]["gate3"]["headline"]
+    assert head["c3_e1"]["discordant_cases"] == 919
+    assert head["c3_e2"]["ida_localized_to"] == {
+        "second_degree_av_block": {"correct": 17, "total": 20},
+        "third_degree_av_block": {"correct": 11, "total": 20},
+    }
 
 
 def test_publish_hf_spaces_stages_safe_zero_dollar_bundles(tmp_path):

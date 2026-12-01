@@ -25,7 +25,7 @@ short_description: OpenEnv RL environment for ECG clinical reasoning chains
   - `step_dense`: evaluates every step (`+1 / N_steps` per correct step, `0.0` per incorrect step) without early termination while appending **only** the agent's own action history to subsequent observations (exact RL analog of autonomous self-chaining `C3-E1`).
 - **Deterministic Replay:** Setting the same `seed` and replaying the same `actions` guarantees identical `observation`, `reward`, `done`, `truncated`, and `info` dicts.
 - **17-Diagnosis Fixture + Gate 3 Auto-Loading:** Ships with a compact, synthetic, schema-matched 17-diagnosis fixture (`data_fixture.json`, zero patient-identifying data) and automatically loads `results/gate3/audits/ecg_stepenv_cached_trajectories_stage1.json` when present.
-- **Zero-GPU Baselines & Replay:** Includes `random_agent(seed=42)`, `majority_option_agent`, `defer_until_final_agent`, and `cached_replay_agent` (`Qwen3-VL-8B` and `ECG-R1-8B-RL`). Real Gate 3 cached Stage 1 trajectories remain `PENDING GATE 3` until `results/gate3/audits/ecg_stepenv_cached_trajectories_stage1.json` is generated.
+- **Zero-GPU Baselines & Replay:** Includes `random_agent(seed=42)`, `majority_option_agent`, `defer_until_final_agent`, and `cached_replay_agent` (`Qwen3-VL-8B` and `ECG-R1-8B-RL`). Real Gate 3 cached Stage 1 trajectories are loaded from `results/gate3/audits/ecg_stepenv_cached_trajectories_stage1.json` (`340` cases, `17` diagnoses, `seed=42`); when that file is absent the benchmark reports `gate3_status` as not loaded instead of inventing trajectories.
 
 ## API Endpoints (FastAPI / OpenEnv)
 

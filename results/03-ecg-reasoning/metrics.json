@@ -1,8 +1,11 @@
 {
   "autonomous_completion_hard": 5.804150453955901,
   "autonomous_depth": 1.5383517959046653,
+  "autonomous_own_chain_decision": 65.85603112840467,
   "autonomous_self_rda": 15.46692607003891,
   "blank_ecg_depth": 1.229837518463811,
+  "blank_ecg_gt_rda": 96.17647058823529,
+  "blank_ecg_ida": 8.235294117647058,
   "blank_ecg_step1": 93.82352941176471,
   "completion_hard": 5.836575875486381,
   "depth": 1.537378314870762,

@@ -180,3 +180,46 @@ def test_zero_rwth_or_aachen_in_public_surfaces():
         low = path.read_text(encoding="utf-8", errors="replace").lower()
         assert ("rw" + "th") not in low, f"forbidden term in {path}"
         assert ("aac" + "hen") not in low, f"forbidden term in {path}"
+
+
+def test_zero_stale_pending_gate3_on_public_docs():
+    targets = [
+        ROOT / "README.md",
+        ROOT / "CLAIMS.md",
+        ROOT / "environments" / "ecg_stepenv" / "README.md",
+        ROOT / "spaces" / "03-ecg-explainer-static" / "index.html",
+        *sorted((ROOT / "spaces").glob("03-*/README.md")),
+    ]
+    for path in targets:
+        assert path.is_file(), path
+        assert "PENDING GATE 3" not in path.read_text(encoding="utf-8"), f"stale Gate 3 marker in {path}"
+
+
+def test_zero_67_conversations_for_mindguard():
+    targets = [
+        ROOT / "CLAIMS.md",
+        ROOT / "spaces" / "02-mindguard" / "README.md",
+        ROOT / "spaces" / "02-mindguard" / "app.py",
+        ROOT / "scripts" / "sync_spaces_from_ledger.py",
+    ]
+    for path in targets:
+        text = path.read_text(encoding="utf-8")
+        assert "67 conversations" not in text, f"stale cluster count in {path}"
+    assert "91 reconstructed conversation chains" in (ROOT / "CLAIMS.md").read_text(encoding="utf-8")
+
+
+def test_paper4_verdict_wording_is_scoped_to_primary_roi():
+    scope = "falsified on locked primary ROI organ_union (trans r=0.366 [0.303, 0.431], affine r=0.328; 40 pairs)"
+    for path in (ROOT / "README.md", ROOT / "CLAIMS.md", ROOT / "RESULTS_LEDGER.md",
+                 ROOT / "spaces" / "04-reg-uncertainty" / "README.md"):
+        text = path.read_text(encoding="utf-8")
+        assert scope in text, path
+        assert "reproduced on body_hu sensitivity ROI (r=0.731/0.698/0.479/0.692)" in text, path
+
+
+def test_ledger_labels_both_depth_aggregations():
+    text = (ROOT / "RESULTS_LEDGER.md").read_text(encoding="utf-8")
+    rows = {line.split("|")[1].strip(): line for line in text.splitlines() if line.startswith("| C3-")}
+    for row_id in ("C3-Stage1", "C3-E1", "C3-E2"):
+        assert "Depth (loop-pooled)" in rows[row_id], row_id
+        assert "Depth (case-mean)" in rows[row_id], row_id

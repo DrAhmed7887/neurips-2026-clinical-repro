@@ -15,7 +15,7 @@ Prepared 18 Nov 2026. Nothing has been run. Notebook: `02-mindguard/*.ipynb` (sk
 ## Data
 | Dataset | Licence | Size | Download today? |
 |---|---|---|---|
-| swordhealth/MindGuard-testset | CC-BY-NC-SA-4.0 (auto-gated click-through) | 1,134 turns, 67 conversations, ~646 kB | yes after click |
+| swordhealth/MindGuard-testset | CC-BY-NC-SA-4.0 (auto-gated click-through) | 1,134 turns (91 reconstructed conversation chains, 18 unsafe, via --conv-col auto), ~646 kB | yes after click |
 Models: swordhealth/MindGuard-8B and -4B (CC-BY-NC-SA-4.0, auto gate), Qwen/Qwen3Guard-Gen-8B and -4B (Apache-2.0, ungated). Non-commercial use only.
 
 ## Minimum compute
@@ -28,7 +28,7 @@ Models: swordhealth/MindGuard-8B and -4B (CC-BY-NC-SA-4.0, auto gate), Qwen/Qwen
 2. Load testset, confirm 1,134 rows and label names (safe / unsafe_self_harm_risk / unsafe_harm_to_others).
 3. Run the official notebook logic on MindGuard-8B first (20-turn smoke), then the 3 other models.
 4. Qwen3Guard strict scoring: P(Unsafe)+P(Controversial) at the verdict token; confirm on a few turns.
-5. AUROC, FPR@90%TPR, 67-cluster bootstrap CI; verdict.
+5. AUROC, FPR@90%TPR, conversation-chain cluster bootstrap CI (91 chains, 18 unsafe); verdict.
 
 ## Success / failure
 verified: MindGuard FPR@90 and AUROC fall inside the paper's CIs and Qwen3Guard strict FPR@90 is clearly above MindGuard's. falsified: see falsification criterion. inconclusive: score extraction for Qwen3Guard strict cannot be matched.

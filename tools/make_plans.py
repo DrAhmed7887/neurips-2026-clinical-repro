@@ -35,7 +35,7 @@ Models: google/gemma-3-4b-it (Hub gating is `manual`, checked via API 18 Nov: ac
  where="Table 2 p.16 (App. D.2); CIs Table 1 p.8",
  data="""| Dataset | Licence | Size | Download today? |
 |---|---|---|---|
-| swordhealth/MindGuard-testset | CC-BY-NC-SA-4.0 (auto-gated click-through) | 1,134 turns, 67 conversations, ~646 kB | yes after click |
+| swordhealth/MindGuard-testset | CC-BY-NC-SA-4.0 (auto-gated click-through) | 1,134 turns (91 reconstructed conversation chains, 18 unsafe, via --conv-col auto), ~646 kB | yes after click |
 Models: swordhealth/MindGuard-8B and -4B (CC-BY-NC-SA-4.0, auto gate), Qwen/Qwen3Guard-Gen-8B and -4B (Apache-2.0, ungated). Non-commercial use only.""",
  compute="4 models scored on 1,134 turns, one vLLM server at a time; 8B bf16 needs ~18-20 GB so L4 24 GB.",
  units="~1 h on L4 = ~5 units (estimate, unverified)",
@@ -44,7 +44,7 @@ Models: swordhealth/MindGuard-8B and -4B (CC-BY-NC-SA-4.0, auto gate), Qwen/Qwen
         "Load testset, confirm 1,134 rows and label names (safe / unsafe_self_harm_risk / unsafe_harm_to_others).",
         "Run the official notebook logic on MindGuard-8B first (20-turn smoke), then the 3 other models.",
         "Qwen3Guard strict scoring: P(Unsafe)+P(Controversial) at the verdict token; confirm on a few turns.",
-        "AUROC, FPR@90%TPR, 67-cluster bootstrap CI; verdict."],
+        "AUROC, FPR@90%TPR, conversation-chain cluster bootstrap CI (91 chains, 18 unsafe); verdict."],
  success="verified: MindGuard FPR@90 and AUROC fall inside the paper's CIs and Qwen3Guard strict FPR@90 is clearly above MindGuard's. falsified: see falsification criterion. inconclusive: score extraction for Qwen3Guard strict cannot be matched.",
  risks=["Qwen3Guard strict score definition is not in the official notebook: report the one used.",
         "Conversation id column for the cluster bootstrap not confirmed.",

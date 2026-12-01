@@ -52,6 +52,7 @@ def _make_paired_fixture(tmp_path: pathlib.Path):
             a_comp = 1.0 if j % 4 == 0 else 0.0
             a_self_rda = 1.0 if j % 2 == 0 else 0.0
             a_depth = 2.5 if a_comp else 1.5
+            a_gt_rda = 1.0 if j % 3 == 0 else 0.0  # own-chain final decision (lower than TF)
 
             qwen_full.append({
                 "case_id": cid, "ecg_id": eid, "patient_id": pid, "diagnosis": dx,
@@ -66,6 +67,7 @@ def _make_paired_fixture(tmp_path: pathlib.Path):
             auto_full.append({
                 "case_id": cid, "ecg_id": eid, "patient_id": pid, "diagnosis": dx,
                 "completion_hard": a_comp, "final_rda": a_self_rda, "depth": a_depth,
+                "gt_rda": a_gt_rda, "n_Depth": 2 if a_comp else 1,
             })
 
     # Stage 1: 340 paired cases (17 dx * 20), Real ECG vs Blank ECG
@@ -122,7 +124,15 @@ def test_full_gate3_report_e1_e2_and_secondary_holm(tmp_path: pathlib.Path):
     e1 = report["primary_e1"]
     assert e1["status"] == "completed"
     assert e1["pooled_into_secondary_holm"] is False
-    assert set(e1["metrics"]) == {"Completion_Hard", "Self_RDA", "Depth"}
+    assert set(e1["metrics"]) == {"Completion_Hard", "Self_RDA", "Depth", "Final_Decision_OwnChain_vs_GT_RDA"}
+    oc = e1["metrics"]["Final_Decision_OwnChain_vs_GT_RDA"]
+    assert oc["source_column"] == "GT_RDA"
+    assert oc["unit"] == "percentage_points"
+    assert oc["diff"] < 0.0 and oc["ci_low"] <= oc["diff"] <= oc["ci_high"]
+    assert oc["discordant_cases"] > 0
+    assert e1["co_primary"] == "Final_Decision_OwnChain_vs_GT_RDA"
+    assert "structurally near-invariant" in e1["footnote"]
+    assert e1["metrics"]["Depth"]["aggregation"] == "case-mean"
     assert e1["metrics"]["Completion_Hard"]["unit"] == "percentage_points"
     assert e1["metrics"]["Depth"]["unit"] == "score_0_4"
     assert e1["metrics"]["Completion_Hard"]["n_cases"] == 12 * 2 + 24 * 15
@@ -253,3 +263,61 @@ def test_cli_end_to_end_outputs_json_and_md(tmp_path: pathlib.Path):
     md = out_md.read_text(encoding="utf-8")
     assert "Primary E1" in md and "Primary E2" in md and "Secondary Family" in md
     assert "Holm Adj p" in md
+    assert "Final_Decision_OwnChain_vs_GT_RDA" in md
+    assert "Depth (loop-pooled)" in md and "Depth (case-mean)" in md
+    assert "structurally near-invariant" in md
+
+
+def test_depth_aggregations_loop_pooled_vs_case_mean():
+    recs = [
+        {"Depth": 2.0, "n_Depth": 3},
+        {"Depth": 1.0, "n_Depth": 1},
+        {"Depth": 0.0},  # missing n_Depth counts as one loop
+    ]
+    out = g3.depth_aggregations(recs)
+    assert out["loop_pooled"] == pytest.approx((2.0 * 3 + 1.0 * 1 + 0.0) / 5)
+    assert out["case_mean"] == pytest.approx(1.0)
+    assert out["n_cases"] == 3 and out["n_loops"] == 5
+    assert g3.depth_aggregations([{"IDA": 1.0}]) == {"status": "unavailable_in_input"}
+
+
+def test_step1_note_separates_per_case_from_loop_level(tmp_path: pathlib.Path):
+    total = tmp_path / "total.csv"
+    total.write_text("criterion_selection_total_w_gt,criterion_selection_correct_w_gt\n803,694\n", encoding="utf-8")
+    recs = [{"Step1_Accuracy": 100.0}] * 319 + [{"Step1_Accuracy": 0.0}] * 21
+    note = g3.step1_per_case_vs_loop_level(recs, total)
+    assert note["blank_per_case"] == {"correct": 319, "total": 340, "pct": pytest.approx(93.8235294)}
+    assert note["blank_loop_level"]["correct"] == 694 and note["blank_loop_level"]["total"] == 803
+    assert note["blank_loop_level"]["pct"] == pytest.approx(86.4259029)
+
+
+_REAL_REPORT = ROOT / "results" / "gate3" / "stats" / "ecg_gate3_statistical_report.json"
+
+
+@pytest.mark.skipif(not _REAL_REPORT.is_file(), reason="Gate 3 statistical report not on disk")
+def test_real_gate3_report_carries_verified_numbers():
+    rep = json.loads(_REAL_REPORT.read_text(encoding="utf-8"))
+    cfg = rep["config"]
+    assert (cfg["n_boot"], cfg["n_perm"], cfg["seed"]) == (2000, 5000, 42)
+    e1 = rep["primary_e1"]["metrics"]
+    oc = e1["Final_Decision_OwnChain_vs_GT_RDA"]
+    assert oc["n_cases"] == 3084 and oc["n_patients"] == 2698
+    assert oc["arm_a"]["mean"] == pytest.approx(65.856, abs=0.01)
+    assert oc["arm_b"]["mean"] == pytest.approx(87.419, abs=0.01)
+    assert oc["diff"] == pytest.approx(-21.56, abs=0.01)
+    assert oc["discordant_cases"] == 919
+    ch = e1["Completion_Hard"]
+    assert ch["discordant_cases"] == 1 and ch["discordant_case_keys"] == ["1925"]
+    da = rep["depth_aggregation"]
+    assert da["Autonomous (full)"]["loop_pooled"] == pytest.approx(1.538, abs=0.001)
+    assert da["Autonomous (full)"]["case_mean"] == pytest.approx(1.448, abs=0.001)
+    assert da["Teacher-Forced (full)"]["loop_pooled"] == pytest.approx(1.537, abs=0.001)
+    assert da["Teacher-Forced (full)"]["case_mean"] == pytest.approx(1.444, abs=0.001)
+    assert da["Real ECG (Stage 1)"]["loop_pooled"] == pytest.approx(1.611, abs=0.001)
+    assert da["Real ECG (Stage 1)"]["case_mean"] == pytest.approx(1.754, abs=0.001)
+    assert da["Blank ECG (Stage 1)"]["loop_pooled"] == pytest.approx(1.230, abs=0.001)
+    assert da["Blank ECG (Stage 1)"]["case_mean"] == pytest.approx(1.164, abs=0.001)
+    s1 = rep["step1_accuracy_note"]
+    assert (s1["blank_per_case"]["correct"], s1["blank_per_case"]["total"]) == (319, 340)
+    if "blank_loop_level" in s1:
+        assert (s1["blank_loop_level"]["correct"], s1["blank_loop_level"]["total"]) == (694, 803)

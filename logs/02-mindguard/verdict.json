@@ -1,5 +1,5 @@
 {
-  "reason": "1,134 turns across 67 conversations (n_boot=2000, seed=42): MindGuard-8B FPR@90 0.0321 / AUROC 0.9823 vs Qwen3Guard-8B (strict) 0.2381 / 0.9129; MindGuard-4B 0.0412 / 0.9811 vs Qwen3Guard-4B (strict) 0.4038 / 0.8878.",
+  "reason": "1,134 turns across 91 reconstructed conversation chains (18 unsafe, --conv-col auto; paper Table 1 uses n=17 unsafe) (n_boot=2000, seed=42): MindGuard-8B FPR@90 0.0321 / AUROC 0.9823 vs Qwen3Guard-8B (strict) 0.2381 / 0.9129; MindGuard-4B 0.0412 / 0.9811 vs Qwen3Guard-4B (strict) 0.4038 / 0.8878.",
   "run_id": "full-p2-20261130-v2",
   "source": "results/phase1b/mindguard/full-p2-20261130-v2/results/summary_mindguard.json",
   "verdict": "verified"

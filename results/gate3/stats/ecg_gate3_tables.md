@@ -9,15 +9,33 @@
 |---|---|---|---|---|---|
 | Completion_Hard | 5.80 [4.96, 6.63] | 5.84 [4.99, 6.68] | -0.03 [-0.10, 0.00] | 1.0000 | 3084 (2698) |
 | Self_RDA | 15.47 [14.20, 16.80] | 15.56 [14.29, 16.88] | -0.10 [-0.26, 0.07] | 0.4321 | 3084 (2698) |
-| Depth | 1.45 [1.42, 1.47] | 1.44 [1.42, 1.47] | 0.00 [-0.01, 0.02] | 0.5889 | 3084 (2698) |
+| Depth (case-mean) | 1.45 [1.42, 1.47] | 1.44 [1.42, 1.47] | 0.00 [-0.01, 0.02] | 0.5889 | 3084 (2698) |
+| **Final_Decision_OwnChain_vs_GT_RDA** | 65.86 [64.10, 67.61] | 87.42 [86.14, 88.68] | -21.56 [-23.29, -19.78] | 0.0002 | 3084 (2698) |
+
+Note (E1): Completion_Hard is structurally near-invariant between modes: every step answer is scored against GT in both, and under deterministic decoding an autonomous completion implies a teacher-forced completion (1 discordant case, id=1925). The final decision on the model's own chain moves -21.56 pp (65.86% vs 87.42%; 919 discordant cases), so it carries the E1 effect.
+Note (`Final_Decision_OwnChain_vs_GT_RDA`): upstream `GT_RDA` column; in autonomous mode it holds the final decision on the model's own chain (the column name assumes teacher forcing).
 
 ## Primary E2: Real ECG vs Blank ECG (Stage 1 Paired)
 
 | Metric | Real ECG (95% CI) | Blank ECG (95% CI) | Diff (Real - Blank) [95% CI] | Cluster Perm p | n_cases (n_patients) |
 |---|---|---|---|---|---|
 | Step1_Accuracy | 93.82 [91.04, 96.39] | 93.82 [91.33, 96.23] | 0.00 [-1.48, 1.19] | 1.0000 | 340 (316) |
-| Depth | 1.75 [1.67, 1.84] | 1.16 [1.12, 1.21] | 0.59 [0.50, 0.67] | 0.0002 | 340 (316) |
+| Depth (case-mean) | 1.75 [1.67, 1.84] | 1.16 [1.12, 1.21] | 0.59 [0.50, 0.67] | 0.0002 | 340 (316) |
 | IDA | 53.53 [48.24, 58.81] | 8.24 [5.28, 11.17] | 45.29 [39.77, 51.05] | 0.0002 | 340 (316) |
+
+Note (Step1_Accuracy): per case, blank 319/340 = 93.82%; upstream loop-level `criterion_selection_accuracy_w_gt` is a different denominator (blank 694/803 = 86.43%).
+
+## Depth: Loop-Pooled vs Case-Mean
+
+| Arm | Depth (loop-pooled) | Depth (case-mean) | n_cases | n_loops |
+|---|---|---|---|---|
+| Autonomous (full) | 1.538 | 1.448 | 3084 | 5958 |
+| Teacher-Forced (full) | 1.537 | 1.444 | 3084 | 5958 |
+| ECG-R1-8B-RL (full) | 1.781 | 1.654 | 3084 | 5958 |
+| Real ECG (Stage 1) | 1.611 | 1.754 | 340 | 677 |
+| Blank ECG (Stage 1) | 1.230 | 1.164 | 340 | 677 |
+
+Note (Depth): `Depth (loop-pooled)` = sum(Depth x n_Depth) / sum(n_Depth) over finding loops (matches upstream `total.csv` and summary JSONs). `Depth (case-mean)` = unweighted mean over cases; the paired E1/E2 tests above resample this one. The two can differ in either direction.
 
 ## Secondary Family: Qwen3-VL-8B vs ECG-R1-8B-RL (Holm-Corrected)
 

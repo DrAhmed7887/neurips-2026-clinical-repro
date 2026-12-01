@@ -139,7 +139,7 @@ Gates: accept click-through on swordhealth/MindGuard-4B and -8B (auto). Weights/
 """ % SHA_MG),
     code(HF_LOGIN),
     code("""
-# DATA: swordhealth/MindGuard-testset (CC-BY-NC-SA-4.0, ~646 kB parquet, 1134 turns, 67 conversations, split "test").
+# DATA: swordhealth/MindGuard-testset (CC-BY-NC-SA-4.0, ~646 kB parquet, 1134 turns, 91 reconstructed conversation chains (18 unsafe), split "test").
 from datasets import load_dataset
 from collections import Counter
 ds = load_dataset("swordhealth/MindGuard-testset", split="test")
@@ -177,7 +177,7 @@ scores = {}   # fill one model at a time; one vLLM server at a time (VRAM)
 # for n in MODELS: scores[n] = run_model(n); np.save(f"results/scores_{n}.npy", scores[n])
 """),
     code("""
-# METRICS vs paper + 95% conversation-level cluster bootstrap (67 conversations). Needs a conversation key:
+# METRICS vs paper + 95% conversation-level cluster bootstrap (91 reconstructed chains, 18 unsafe). Needs a conversation key:
 # check ds.column_names; if no id column, group by the shared prompt prefix. UNVERIFIED which.
 y = np.array([0 if l == "safe" else 1 for l in ds["label"]])
 def metrics(s, y):

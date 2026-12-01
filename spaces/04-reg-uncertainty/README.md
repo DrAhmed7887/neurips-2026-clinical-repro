@@ -16,7 +16,7 @@ Space name: `repro-registration-uncertainty-equivariance`.
 
 - **Paper:** arXiv 2509.23355. Claim (Abdomen CT, translation perturbation): Pearson r `0.70` (translation GT), `0.71` (affine GT), `0.64` (ANTs real GT), `0.39` (B-spline GT).
 - **Our number:** **Primary (`organ_union` ROI, 40 Abdomen CT pairs, `n_failed=0`, `cos=0.99952`):** translation `0.3656` (`[0.3025, 0.4313]`), affine `0.3282` (`[0.2816, 0.3758]`), ANTs `0.4824` (`[0.4279, 0.5344]`), B-spline `0.2769` (`[0.2383, 0.3179]`); AURC below mean error (`0.975`–`1.0`). **Sensitivity (`body_hu` ROI):** translation `0.7307` (`[0.6923, 0.7656]`), affine `0.6978` (`[0.6564, 0.7339]`), ANTs `0.6916` (`[0.6501, 0.7333]`), B-spline `0.4788` (`[0.4407, 0.5164]`).
-- **Verdict:** falsified on locked primary `organ_union` ROI (`translation r=0.3656 < 0.4`, `affine r=0.3282 < 0.4`), while `body_hu` sensitivity tracks the published values (Organ-ROI boundary discovery).
+- **Verdict:** falsified on locked primary ROI organ_union (trans r=0.366 [0.303, 0.431], affine r=0.328; 40 pairs); reproduced on body_hu sensitivity ROI (r=0.731/0.698/0.479/0.692); AURC < mean error holds in both ROIs (0.975–1.0). The formal verdict stays `falsified` because the locked primary ROI decides it (Organ-ROI boundary discovery).
 - **Modal runner:** `python3 -m modal_runners.run_04_reg_uncertainty_modal --confirm-gpu --run-id full-p4-20261201 -- --max-pairs 40` (and `--dry-run` for plan).
 - **Code & versions:** `scripts/run_04_reg_uncertainty.py`, `scripts/reg_uncertainty_core.py`, `04-reg-uncertainty/reg_uncertainty_repro.ipynb`, `tests/test_equivariance.py`, `requirements-reg-uncertainty.txt`.
 - **Logs:** `logs/04-reg-uncertainty/run.log` (sanitized), `logs/04-reg-uncertainty/verdict.json`.
