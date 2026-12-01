@@ -1,0 +1,27 @@
+=== logs/medmarks/20261130T234811Z_gpu-run.log ===
+$ <HOME>/.cache/uv/builds-v0/.tmpur6X8z/bin/python scripts/run_01_medmarks.py --scale-reduction none --env-col env_id --model-col model_id --variant-col variant_id --acc-col reward
+# started_at=2026-11-30T23:48:11.529216+00:00 mode=real
+{
+  "artifact_dir": "/artifacts/runs/medmarks/full-p1-20261130-v2",
+  "commit_errors": {
+    "hf-model-cache": null,
+    "repro-artifacts": null
+  },
+  "returncode": 0,
+  "run_id": "full-p1-20261130-v2",
+  "status": "completed"
+}
+
+=== logs/medmarks/20261201T082653Z_gpu-run.log ===
+$ <HOME>/.cache/uv/builds-v0/.tmpnWq0tv/bin/python scripts/run_01_medmarks.py --scale-reduction extension: Table 8 temperature swap (Gemma3 T=0.0 vs MedGemma T=1.0) --temp-swap --ready-timeout 1800 --env-col env_id --model-col model_id --variant-col variant_id --acc-col reward
+# started_at=2026-12-01T08:26:53.019257+00:00 mode=real
+{
+  "artifact_dir": "/artifacts/runs/medmarks/tempswap-p1-20261201-v2",
+  "commit_errors": {
+    "hf-model-cache": null,
+    "repro-artifacts": null
+  },
+  "returncode": 1,
+  "run_id": "tempswap-p1-20261201-v2",
+  "status": "failed"
+}

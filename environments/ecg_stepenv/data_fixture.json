@@ -1,0 +1,1529 @@
+{
+  "schema_version": "ecg-stepenv-fixture-v1",
+  "license": "Apache-2.0",
+  "disclaimer": "Synthetic schema-matched fixture for RL environment testing only. Zero patient-identifying data. Research only, not for clinical use.",
+  "is_synthetic_fixture": true,
+  "diagnoses_covered": [
+    "anterior_ischemia",
+    "anterior_myocardial_infarction",
+    "complete_left_bundle_branch_block",
+    "complete_right_bundle_branch_block",
+    "first_degree_av_block",
+    "inferior_ischemia",
+    "inferior_myocardial_infarction",
+    "lateral_ischemia",
+    "lateral_myocardial_infarction",
+    "left_anterior_fascicular_block",
+    "left_posterior_fascicular_block",
+    "left_ventricular_hypertrophy",
+    "premature_atrial_complex",
+    "premature_ventricular_complex",
+    "right_ventricular_hypertrophy",
+    "second_degree_av_block",
+    "third_degree_av_block"
+  ],
+  "cases": [
+    {
+      "case_id": "syn_case_01",
+      "patient_id": "syn_pat_01",
+      "ecg_id": "syn_ecg_01",
+      "dx": "anterior_ischemia",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 78 bpm, horizontal ST-segment depression >=0.1 mV with symmetric T-wave inversion in V2-V4.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of anterior ischemia?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which diagnostic criterion best evaluates anterior ischemia on a 12-lead ECG?",
+              "options": [
+                "PR interval prolongation > 200 ms",
+                "ST-segment depression and/or T-wave inversion in precordial leads V1-V4",
+                "Delta wave slurring at QRS onset",
+                "Sawtooth flutter waves in inferior leads"
+              ],
+              "ground_truth": "ST-segment depression and/or T-wave inversion in precordial leads V1-V4"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Which repolarization abnormality is observed in the anterior precordial territory?",
+              "options": [
+                "Normal upright T waves without ST shift",
+                "Horizontal ST depression with symmetric T-wave inversion",
+                "Diffuse PR segment depression",
+                "Peaked narrow P waves > 2.5 mm"
+              ],
+              "ground_truth": "Horizontal ST depression with symmetric T-wave inversion"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "In which leads is the horizontal ST depression and T-wave inversion localized?",
+              "options": ["Leads II, III, aVF", "Leads aVR, V1 only", "Leads V2-V4", "Leads I, aVL only"],
+              "ground_truth": "Leads V2-V4"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Based on the findings so far, can anterior ischemia be definitively confirmed or excluded yet?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Further findings are required to confirm the diagnosis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which secondary check distinguishes anterior ischemia from acute anterior STEMI?",
+              "options": [
+                "Absence of pathological Q waves and absence of convex ST elevation in V2-V4",
+                "Presence of RsR' pattern in V1",
+                "Left axis deviation beyond -45 degrees",
+                "Shortened QT interval < 320 ms"
+              ],
+              "ground_truth": "Absence of pathological Q waves and absence of convex ST elevation in V2-V4"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What QRS and ST elevation status is verified in leads V2-V4?",
+              "options": [
+                "Deep QS complexes with coved ST elevation",
+                "Preserved R-wave progression without ST elevation",
+                "QRS duration > 140 ms with notched R waves",
+                "Alternating QRS amplitudes (electrical alternans)"
+              ],
+              "ground_truth": "Preserved R-wave progression without ST elevation"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which measurement confirms ischemic ST depression rather than baseline drift?",
+              "options": [
+                "J+60 ms ST depression measuring -0.15 mV across consecutive beats in V3",
+                "PR interval measuring 150 ms in Lead II",
+                "R-wave peak in aVL measuring 6 mm",
+                "P-wave axis of +60 degrees"
+              ],
+              "ground_truth": "J+60 ms ST depression measuring -0.15 mV across consecutive beats in V3"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does the complete reasoning chain support the diagnosis of anterior ischemia?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_02",
+      "patient_id": "syn_pat_02",
+      "ecg_id": "syn_ecg_02",
+      "dx": "anterior_myocardial_infarction",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus tachycardia 102 bpm, pathological Q waves and ST-segment elevation in V1-V4.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of anterior myocardial infarction?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which criterion identifies anterior myocardial infarction?",
+              "options": [
+                "Pathological Q waves (>=40 ms) and/or ST elevation in leads V1-V4",
+                "Isolated T-wave inversion in Lead III only",
+                "U waves in V5-V6",
+                "Dropped QRS beats after constant PR intervals"
+              ],
+              "ground_truth": "Pathological Q waves (>=40 ms) and/or ST elevation in leads V1-V4"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Which structural depolarization finding is present in the anterior leads?",
+              "options": [
+                "Normal septal q waves in V5-V6",
+                "Tall narrow R waves in V1",
+                "Deep QS / pathological Q waves with poor R-wave progression",
+                "Bifid P waves in Lead II"
+              ],
+              "ground_truth": "Deep QS / pathological Q waves with poor R-wave progression"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which lead group displays the pathological Q waves and ST elevation?",
+              "options": ["V1-V4", "II, III, aVF", "I, aVL, V5, V6", "aVR only"],
+              "ground_truth": "V1-V4"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Is anterior myocardial infarction confirmed after evaluating primary anterior criteria?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Further findings are required to confirm the diagnosis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What corroborating feature rules out benign early repolarization?",
+              "options": [
+                "Reciprocal ST depression in inferior leads with convex ST elevation",
+                "Notched J-point elevation confined to V5-V6 in bradycardia",
+                "Short PR interval < 120 ms",
+                "Sinus arrhythmia"
+              ],
+              "ground_truth": "Reciprocal ST depression in inferior leads with convex ST elevation"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What reciprocal change appears outside the anterior leads?",
+              "options": [
+                "Marked ST elevation in II, III, aVF",
+                "Mild reciprocal ST depression in leads III and aVF",
+                "Normal isoelectric ST segments everywhere else",
+                "Complete AV dissociation"
+              ],
+              "ground_truth": "Mild reciprocal ST depression in leads III and aVF"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What is the measured Q-wave duration in lead V2?",
+              "options": ["15 ms", "25 ms", "50 ms (> 40 ms threshold)", "0 ms (absent)"],
+              "ground_truth": "50 ms (> 40 ms threshold)"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does the full reasoning chain confirm anterior myocardial infarction?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_03",
+      "patient_id": "syn_pat_03",
+      "ecg_id": "syn_ecg_03",
+      "dx": "complete_left_bundle_branch_block",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: QRS duration 148 ms, broad notched R waves in I, aVL, V5-V6, deep rS in V1, absent septal q in lateral leads.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of complete left bundle branch block?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What QRS duration threshold defines a complete bundle branch block in adults?",
+              "options": ["QRS < 100 ms", "QRS 100-119 ms", "QRS >= 120 ms", "PR >= 200 ms"],
+              "ground_truth": "QRS >= 120 ms"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Which lateral QRS morphology characterizes complete LBBB?",
+              "options": [
+                "Broad, monophasic notched or slurred R waves without septal q waves",
+                "Triphasic rsR' pattern with slurred S wave",
+                "Narrow rS with deep terminal S in I and V6",
+                "Delta wave with short PR"
+              ],
+              "ground_truth": "Broad, monophasic notched or slurred R waves without septal q waves"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which leads exhibit the broad notched R waves and absent q waves?",
+              "options": ["V1-V2", "I, aVL, V5, V6", "II, III, aVF", "aVR, V1"],
+              "ground_truth": "I, aVL, V5, V6"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Can complete LBBB be confirmed before checking lead V1 morphology?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Further findings are required to confirm the diagnosis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What pattern in V1-V2 supports LBBB?",
+              "options": [
+                "Dominant broad QS or rS complex with appropriate discordant ST/T",
+                "Tall monophasic R wave in V1",
+                "rSR' rabbit-ear complex in V1",
+                "Normal R/S progression"
+              ],
+              "ground_truth": "Dominant broad QS or rS complex with appropriate discordant ST/T"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What ST-T relationship is present in lateral leads?",
+              "options": [
+                "Concordant ST elevation",
+                "Discordant ST depression and T-wave inversion opposite the positive QRS",
+                "Hyperacute symmetric T waves",
+                "U waves"
+              ],
+              "ground_truth": "Discordant ST depression and T-wave inversion opposite the positive QRS"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What is the measured QRS duration across leads?",
+              "options": ["92 ms", "110 ms", "148 ms", "76 ms"],
+              "ground_truth": "148 ms"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does the complete evaluation confirm complete left bundle branch block?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_04",
+      "patient_id": "syn_pat_04",
+      "ecg_id": "syn_ecg_04",
+      "dx": "complete_right_bundle_branch_block",
+      "dx_label": false,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: normal sinus rhythm 72 bpm, QRS duration 88 ms, normal rS in V1 with no R' wave and no slurred S in I/V6.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of complete right bundle branch block?",
+        "options": ["Yes", "No"],
+        "ground_truth": "No"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which pair of criteria is required for complete RBBB?",
+              "options": [
+                "QRS >= 120 ms and rsr'/rsR' in V1-V2 with wide slurred S in I and V6",
+                "QRS < 100 ms and upright T in V1",
+                "PR > 220 ms with normal QRS",
+                "Pathological Q waves in II, III, aVF"
+              ],
+              "ground_truth": "QRS >= 120 ms and rsr'/rsR' in V1-V2 with wide slurred S in I and V6"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What QRS width and V1 morphology are observed on this tracing?",
+              "options": [
+                "Wide QRS 138 ms with rsR' in V1",
+                "Narrow QRS 88 ms with normal rS morphology in V1",
+                "Wide QRS 145 ms with QS in V1",
+                "QRS 112 ms with incomplete rSr'"
+              ],
+              "ground_truth": "Narrow QRS 88 ms with normal rS morphology in V1"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which lateral leads lack a wide slurred S wave (>40 ms)?",
+              "options": ["Leads V1 and V2", "Leads I and V6", "Leads III and aVF", "Lead aVR"],
+              "ground_truth": "Leads I and V6"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Should complete RBBB be evaluated further via lateral/right-precordial checks before finalizing?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Further findings are required to confirm the diagnosis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What excludes both complete and incomplete RBBB?",
+              "options": [
+                "Normal QRS duration < 100 ms and absence of secondary R' deflection in V1-V2",
+                "Left axis deviation",
+                "Sinus bradycardia",
+                "Normal P-wave axis"
+              ],
+              "ground_truth": "Normal QRS duration < 100 ms and absence of secondary R' deflection in V1-V2"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "How is the terminal QRS deflection characterized in lead V1?",
+              "options": [
+                "Broad terminal R' wave",
+                "Normal single negative S wave without R' notch",
+                "Epsilon wave",
+                "J-point Osborne wave"
+              ],
+              "ground_truth": "Normal single negative S wave without R' notch"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What is the measured QRS duration in lead V1?",
+              "options": ["140 ms", "122 ms", "110 ms", "88 ms"],
+              "ground_truth": "88 ms"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG demonstrate complete right bundle branch block?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "No"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_05",
+      "patient_id": "syn_pat_05",
+      "ecg_id": "syn_ecg_05",
+      "dx": "first_degree_av_block",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 66 bpm, fixed prolonged PR interval measuring 248 ms, 1:1 AV conduction with no dropped beats.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of first-degree AV block?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which interval criterion defines first-degree AV block?",
+              "options": [
+                "PR interval > 200 ms with 1:1 P-to-QRS conduction",
+                "PR interval < 120 ms",
+                "Progressive PR lengthening with dropped beats",
+                "Complete dissociation between P waves and QRS complexes"
+              ],
+              "ground_truth": "PR interval > 200 ms with 1:1 P-to-QRS conduction"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What is the behavior of the PR interval across consecutive beats?",
+              "options": [
+                "Variable PR intervals with non-conducted P waves",
+                "Constant prolonged PR interval with every P wave followed by a QRS",
+                "Absent P waves",
+                "Alternating 2:1 conduction"
+              ],
+              "ground_truth": "Constant prolonged PR interval with every P wave followed by a QRS"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What is the measured PR interval on the rhythm strip (Lead II)?",
+              "options": ["140 ms", "180 ms", "248 ms", "110 ms"],
+              "ground_truth": "248 ms"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Do we still need to verify absence of dropped beats before confirming first-degree AV block?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Further findings are required to confirm the diagnosis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What differentiates first-degree AV block from Mobitz I second-degree AV block?",
+              "options": [
+                "Every P wave conducts to a QRS without dropped beats",
+                "QRS width > 120 ms",
+                "Heart rate < 40 bpm",
+                "ST depression in V4-V6"
+              ],
+              "ground_truth": "Every P wave conducts to a QRS without dropped beats"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Are any non-conducted P waves visible in the rhythm strip?",
+              "options": [
+                "Yes, every 4th P wave drops",
+                "Yes, 2:1 AV block",
+                "No, 1:1 AV conduction is preserved throughout",
+                "P waves are inverted in I and aVL"
+              ],
+              "ground_truth": "No, 1:1 AV conduction is preserved throughout"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which lead best displays the P wave and PR segment onset here?",
+              "options": ["Lead aVR", "Lead II rhythm strip", "Lead V6 only", "Lead aVL"],
+              "ground_truth": "Lead II rhythm strip"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG confirm first-degree AV block?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_06",
+      "patient_id": "syn_pat_06",
+      "ecg_id": "syn_ecg_06",
+      "dx": "inferior_ischemia",
+      "dx_label": false,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 70 bpm, isoelectric ST segments and upright T waves in II, III, aVF; no inferior repolarization abnormalities.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of inferior ischemia?",
+        "options": ["Yes", "No"],
+        "ground_truth": "No"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which leads represent the inferior myocardial wall?",
+              "options": ["V1-V4", "I, aVL", "II, III, aVF", "V5-V6"],
+              "ground_truth": "II, III, aVF"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What ST-T morphology is present in leads II, III, and aVF?",
+              "options": [
+                "Isoelectric ST segments with normal upright T waves",
+                "2 mm horizontal ST depression",
+                "Deep symmetric T-wave inversion across all inferior leads",
+                "Convex ST elevation"
+              ],
+              "ground_truth": "Isoelectric ST segments with normal upright T waves"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What is the ST-segment deviation at J+60 ms in leads II and aVF?",
+              "options": ["-0.20 mV", "+0.15 mV", "0.00 mV (isoelectric)", "-0.12 mV"],
+              "ground_truth": "0.00 mV (isoelectric)"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Should reciprocal anterior/lateral leads also be inspected before excluding inferior ischemia?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Further findings are required to confirm the diagnosis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What secondary check supports normal inferior repolarization?",
+              "options": [
+                "Absence of ST-T abnormalities in contiguous inferior leads II, III, aVF and lateral leads",
+                "Presence of peaked T waves in V2",
+                "Prolonged QT interval",
+                "Left atrial enlargement"
+              ],
+              "ground_truth": "Absence of ST-T abnormalities in contiguous inferior leads II, III, aVF and lateral leads"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Are any ischemic T-wave inversions observed in contiguous leads?",
+              "options": [
+                "Yes, in II and aVF",
+                "Yes, in V1-V4",
+                "No ischemic ST-T changes in contiguous leads",
+                "Only tall R waves in V5"
+              ],
+              "ground_truth": "No ischemic ST-T changes in contiguous leads"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which contiguous inferior pair shows normal T-wave polarity?",
+              "options": ["Leads II and aVF", "Leads V1 and aVR", "Leads V2 and V3", "Leads I and V1"],
+              "ground_truth": "Leads II and aVF"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG indicate inferior ischemia?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "No"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_07",
+      "patient_id": "syn_pat_07",
+      "ecg_id": "syn_ecg_07",
+      "dx": "inferior_myocardial_infarction",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 62 bpm, pathological Q waves >=40 ms in II, III, aVF with mild T-wave inversion and reciprocal ST depression in aVL.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of inferior myocardial infarction?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which criterion indicates inferior myocardial infarction?",
+              "options": [
+                "Pathological Q waves (>=40 ms or >25% R height) in at least two contiguous leads of II, III, aVF",
+                "Isolated Q wave in aVR",
+                "ST depression in V1 only",
+                "Narrow rSr' in V1"
+              ],
+              "ground_truth": "Pathological Q waves (>=40 ms or >25% R height) in at least two contiguous leads of II, III, aVF"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Which depolarization abnormality is seen in leads II, III, and aVF?",
+              "options": [
+                "Normal initial R waves without Q waves",
+                "Wide deep pathological Q waves in II, III, and aVF",
+                "Delta waves",
+                "Electrical alternans"
+              ],
+              "ground_truth": "Wide deep pathological Q waves in II, III, and aVF"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which contiguous lead pair confirms the inferior territory?",
+              "options": ["V1 and V2", "I and V6", "II, III, and aVF", "V3 and V4"],
+              "ground_truth": "II, III, and aVF"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Should high-lateral reciprocal changes be checked before final confirmation?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Further findings are required to confirm the diagnosis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which reciprocal lead typically mirrors inferior MI changes?",
+              "options": ["Lead V6", "Lead aVL", "Lead V1", "Lead V3"],
+              "ground_truth": "Lead aVL"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What subtle finding accompanies the inferior Q waves in lead aVL?",
+              "options": [
+                "ST-T flattening / mild reciprocal ST depression in aVL",
+                "3 mm ST elevation in aVL",
+                "Pathological Q waves in V2-V4",
+                "Tall peaked P waves"
+              ],
+              "ground_truth": "ST-T flattening / mild reciprocal ST depression in aVL"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What is the measured Q-wave width in lead aVF?",
+              "options": ["15 ms", "20 ms", "45 ms", "10 ms"],
+              "ground_truth": "45 ms"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does the full reasoning chain confirm inferior myocardial infarction?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_08",
+      "patient_id": "syn_pat_08",
+      "ecg_id": "syn_ecg_08",
+      "dx": "lateral_ischemia",
+      "dx_label": false,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 74 bpm, normal upright T waves and isoelectric ST segments in I, aVL, V5, V6.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of lateral ischemia?",
+        "options": ["Yes", "No"],
+        "ground_truth": "No"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which leads evaluate the lateral and high-lateral walls?",
+              "options": ["V1-V2", "II, III, aVF", "I, aVL, V5, V6", "aVR, V1"],
+              "ground_truth": "I, aVL, V5, V6"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What repolarization pattern is present in I, aVL, V5, and V6?",
+              "options": [
+                "Downsloping ST depression >= 0.1 mV",
+                "Deep T-wave inversion",
+                "Isoelectric ST segments with normal asymmetric upright T waves",
+                "Convex ST elevation"
+              ],
+              "ground_truth": "Isoelectric ST segments with normal asymmetric upright T waves"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What is the ST-segment offset in leads V5 and V6?",
+              "options": ["-0.15 mV", "0.00 mV (baseline)", "+0.20 mV", "-0.25 mV"],
+              "ground_truth": "0.00 mV (baseline)"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Should high-lateral leads I and aVL also be verified before finalizing?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Further findings are required to confirm the diagnosis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What excludes lateral ischemia in leads I and aVL?",
+              "options": [
+                "Normal ST segments and non-inverted T waves in both leads",
+                "QRS duration > 130 ms",
+                "PR interval 220 ms",
+                "U waves in V3"
+              ],
+              "ground_truth": "Normal ST segments and non-inverted T waves in both leads"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "How do leads I and aVL appear in this recording?",
+              "options": [
+                "Marked ST depression",
+                "Deep symmetric T inversion",
+                "Normal baseline ST and upright T waves",
+                "Pathological Q waves"
+              ],
+              "ground_truth": "Normal baseline ST and upright T waves"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which lateral lead pair confirms absence of ST-T abnormalities?",
+              "options": ["Leads I and aVL", "Leads V1 and V2", "Leads III and aVR", "Leads V2 and V3"],
+              "ground_truth": "Leads I and aVL"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG show lateral ischemia?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "No"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_09",
+      "patient_id": "syn_pat_09",
+      "ecg_id": "syn_ecg_09",
+      "dx": "lateral_myocardial_infarction",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 84 bpm, pathological Q waves and ST elevation in I, aVL, V5-V6 with reciprocal ST depression in III and aVF.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of lateral myocardial infarction?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which criterion supports lateral myocardial infarction?",
+              "options": [
+                "Pathological Q waves and/or ST elevation in contiguous leads I, aVL, V5, V6",
+                "Tall R waves in V1 only",
+                "Short PR interval",
+                "Diffuse PR depression"
+              ],
+              "ground_truth": "Pathological Q waves and/or ST elevation in contiguous leads I, aVL, V5, V6"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Which abnormal morphology appears in I, aVL, V5, and V6?",
+              "options": [
+                "Normal narrow septal q waves (<20 ms)",
+                "Wide pathological Q waves (>=40 ms) with convex ST elevation",
+                "Isolated peaked T waves in V2",
+                "rSR' pattern in V1"
+              ],
+              "ground_truth": "Wide pathological Q waves (>=40 ms) with convex ST elevation"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which contiguous lateral leads show the Q waves and ST elevation?",
+              "options": ["II, III, aVF", "V1, V2", "I, aVL, V5, V6", "aVR only"],
+              "ground_truth": "I, aVL, V5, V6"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG indicate lateral myocardial infarction?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_10",
+      "patient_id": "syn_pat_10",
+      "ecg_id": "syn_ecg_10",
+      "dx": "left_anterior_fascicular_block",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: marked left axis deviation (-60 deg), qR in I and aVL, rS in II, III, aVF, QRS duration 98 ms.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of left anterior fascicular block?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which frontal-plane axis criterion is required for LAFB?",
+              "options": [
+                "Normal axis (+30 to +60 degrees)",
+                "Right axis deviation (> +110 degrees)",
+                "Marked left axis deviation (-45 to -90 degrees) with QRS < 120 ms",
+                "Indeterminate axis"
+              ],
+              "ground_truth": "Marked left axis deviation (-45 to -90 degrees) with QRS < 120 ms"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What QRS patterns appear in high-lateral and inferior leads in LAFB?",
+              "options": [
+                "rS in I/aVL and qR in II/III/aVF",
+                "qR in I/aVL and rS in II/III/aVF",
+                "QS in V1-V4",
+                "Broad notched R in V6 with QRS 150 ms"
+              ],
+              "ground_truth": "qR in I/aVL and rS in II/III/aVF"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which leads show deep rS complexes confirming superior-leftward terminal forces?",
+              "options": ["Leads V1-V2", "Leads I and aVL", "Leads II, III, and aVF", "Lead aVR"],
+              "ground_truth": "Leads II, III, and aVF"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG confirm left anterior fascicular block?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_11",
+      "patient_id": "syn_pat_11",
+      "ecg_id": "syn_ecg_11",
+      "dx": "left_posterior_fascicular_block",
+      "dx_label": false,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: normal sinus rhythm 75 bpm, frontal QRS axis +45 degrees, normal QRS 86 ms, no right axis deviation.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of left posterior fascicular block?",
+        "options": ["Yes", "No"],
+        "ground_truth": "No"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which axis criterion is essential for diagnosing LPFB?",
+              "options": [
+                "Left axis deviation < -45 degrees",
+                "Right axis deviation (+90 to +180 degrees) with rS in I/aVL and qR in II/III/aVF",
+                "Normal axis (+45 degrees)",
+                "PR > 200 ms"
+              ],
+              "ground_truth": "Right axis deviation (+90 to +180 degrees) with rS in I/aVL and qR in II/III/aVF"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What frontal QRS axis and lead morphology are present in this ECG?",
+              "options": [
+                "Right axis deviation +120 degrees with rS in I",
+                "Normal axis +45 degrees with upright QRS in I and II",
+                "Left axis deviation -65 degrees",
+                "Wide QRS 140 ms"
+              ],
+              "ground_truth": "Normal axis +45 degrees with upright QRS in I and II"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which leads show positive net QRS complexes ruling out right axis deviation?",
+              "options": ["Leads I and II", "Lead aVR only", "Leads V1 and V2", "Lead III only"],
+              "ground_truth": "Leads I and II"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG indicate left posterior fascicular block?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "No"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_12",
+      "patient_id": "syn_pat_12",
+      "ecg_id": "syn_ecg_12",
+      "dx": "left_ventricular_hypertrophy",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 68 bpm, S in V1 (18 mm) + R in V5 (26 mm) = 44 mm (Sokolow-Lyon > 35 mm), R in aVL = 14 mm, lateral strain pattern.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of left ventricular hypertrophy?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which Sokolow-Lyon voltage threshold supports left ventricular hypertrophy?",
+              "options": [
+                "S(V1) + R(V5 or V6) >= 35 mm",
+                "R(V1) + S(V5) >= 10.5 mm",
+                "All limb lead QRS < 5 mm",
+                "PR interval > 200 ms"
+              ],
+              "ground_truth": "S(V1) + R(V5 or V6) >= 35 mm"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What secondary repolarization finding accompanies high left-precordial voltage?",
+              "options": [
+                "Normal upright T waves in V5-V6",
+                "LV strain pattern: asymmetric ST depression and T-wave inversion in V5-V6, I, aVL",
+                "ST elevation in V1-V3",
+                "Delta wave"
+              ],
+              "ground_truth": "LV strain pattern: asymmetric ST depression and T-wave inversion in V5-V6, I, aVL"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What is the measured Sokolow-Lyon sum S(V1) + R(V5) on this ECG?",
+              "options": ["22 mm", "30 mm", "44 mm", "16 mm"],
+              "ground_truth": "44 mm"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG confirm left ventricular hypertrophy?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_13",
+      "patient_id": "syn_pat_13",
+      "ecg_id": "syn_ecg_13",
+      "dx": "premature_atrial_complex",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 74 bpm with an early narrow-QRS beat preceded by an abnormal premature P' wave and an incomplete compensatory pause.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of premature atrial complex?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which feature distinguishes a premature atrial complex (PAC) from a PVC?",
+              "options": [
+                "Early beat preceded by an abnormal P' wave usually followed by a narrow QRS",
+                "Wide bizarre QRS without any preceding P wave",
+                "Dropped QRS after progressive PR lengthening",
+                "Irregularly irregular rhythm without P waves"
+              ],
+              "ground_truth": "Early beat preceded by an abnormal P' wave usually followed by a narrow QRS"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What happens to the sinus cycle timing immediately following the ectopic beat?",
+              "options": [
+                "Full compensatory pause (2x R-R)",
+                "Incomplete (non-compensatory) pause resetting the SA node",
+                "Sustained ventricular tachycardia",
+                "Complete AV block"
+              ],
+              "ground_truth": "Incomplete (non-compensatory) pause resetting the SA node"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which wave morphology differs on the premature beat in Lead II?",
+              "options": [
+                "Premature P' wave with altered contour preceding the narrow QRS",
+                "Broad discordant T wave without a P wave",
+                "Delta wave",
+                "Osborne J wave"
+              ],
+              "ground_truth": "Premature P' wave with altered contour preceding the narrow QRS"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG confirm premature atrial complex?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_14",
+      "patient_id": "syn_pat_14",
+      "ecg_id": "syn_ecg_14",
+      "dx": "premature_ventricular_complex",
+      "dx_label": false,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: regular sinus rhythm 71 bpm, constant R-R intervals, every beat narrow (84 ms) preceded by a uniform upright sinus P wave.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of premature ventricular complex?",
+        "options": ["Yes", "No"],
+        "ground_truth": "No"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which criterion defines a premature ventricular complex (PVC)?",
+              "options": [
+                "Premature wide QRS (>=120 ms) without a preceding related P wave and discordant ST-T",
+                "Regular narrow sinus beats with constant R-R",
+                "Early narrow QRS preceded by an ectopic P' wave",
+                "Fixed PR > 200 ms"
+              ],
+              "ground_truth": "Premature wide QRS (>=120 ms) without a preceding related P wave and discordant ST-T"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Are any premature or wide ectopic QRS beats visible across the rhythm strip?",
+              "options": [
+                "Yes, frequent wide ectopic beats",
+                "Yes, interpolated PVCs",
+                "No; R-R intervals are regular and all QRS complexes are narrow (84 ms)",
+                "Yes, bigeminy"
+              ],
+              "ground_truth": "No; R-R intervals are regular and all QRS complexes are narrow (84 ms)"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What precedes every QRS complex on the Lead II rhythm strip?",
+              "options": [
+                "No P waves",
+                "Uniform upright sinus P wave with constant 160 ms PR interval",
+                "Retrograde inverted P wave after QRS",
+                "Sawtooth flutter waves"
+              ],
+              "ground_truth": "Uniform upright sinus P wave with constant 160 ms PR interval"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG demonstrate premature ventricular complexes?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "No"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_15",
+      "patient_id": "syn_pat_15",
+      "ecg_id": "syn_ecg_15",
+      "dx": "right_ventricular_hypertrophy",
+      "dx_label": false,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: sinus rhythm 77 bpm, normal R/S progression (R < S in V1, tall R in V5-V6), normal axis +30 degrees.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of right ventricular hypertrophy?",
+        "options": ["Yes", "No"],
+        "ground_truth": "No"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "Which precordial criterion supports right ventricular hypertrophy?",
+              "options": [
+                "Dominant R wave in V1 (R/S > 1) with right axis deviation (>= +110 deg)",
+                "S(V1) + R(V5) >= 35 mm",
+                "R/S < 1 in V1 with normal axis +30 deg",
+                "QRS >= 140 ms with notched R in V6"
+              ],
+              "ground_truth": "Dominant R wave in V1 (R/S > 1) with right axis deviation (>= +110 deg)"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "What is the R/S ratio in lead V1 and frontal axis on this ECG?",
+              "options": [
+                "R/S > 1 in V1 with axis +125 deg",
+                "R/S < 1 (normal small r, deep S) in V1 with normal axis +30 deg",
+                "QS complex in V1",
+                "rSR' pattern in V1 with QRS 135 ms"
+              ],
+              "ground_truth": "R/S < 1 (normal small r, deep S) in V1 with normal axis +30 deg"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "Which lead confirms normal right-sided QRS dominance (R < S)?",
+              "options": ["Lead V1", "Lead V5", "Lead I", "Lead aVL"],
+              "ground_truth": "Lead V1"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG suggest right ventricular hypertrophy?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "No"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_16",
+      "patient_id": "syn_pat_16",
+      "ecg_id": "syn_ecg_16",
+      "dx": "second_degree_av_block",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: progressive PR prolongation (180 -> 230 -> 280 ms) followed by a non-conducted P wave (Wenckebach / Mobitz I).",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of second-degree AV block?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What defines second-degree AV block?",
+              "options": [
+                "Intermittent failure of atrial impulses (P waves) to conduct to the ventricles",
+                "Fixed PR > 200 ms with all P waves conducted",
+                "Complete absence of AV conduction (independent P and QRS rates)",
+                "Irregularly irregular rhythm without P waves"
+              ],
+              "ground_truth": "Intermittent failure of atrial impulses (P waves) to conduct to the ventricles"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "Which conduction pattern precedes the dropped QRS beat?",
+              "options": [
+                "Constant PR 140 ms across all beats",
+                "Progressive PR interval prolongation across beats culminating in a dropped QRS (Mobitz I)",
+                "Premature ectopic P' wave",
+                "Absent P waves"
+              ],
+              "ground_truth": "Progressive PR interval prolongation across beats culminating in a dropped QRS (Mobitz I)"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "How does the PR interval evolve across the grouped beats on the Lead II rhythm strip?",
+              "options": [
+                "Fixed 160 ms",
+                "Fixed 260 ms without dropped beats",
+                "Lengthens 180 -> 230 -> 280 ms before the non-conducted P wave",
+                "Shortens before every beat"
+              ],
+              "ground_truth": "Lengthens 180 -> 230 -> 280 ms before the non-conducted P wave"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG confirm second-degree AV block?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "syn_case_17",
+      "patient_id": "syn_pat_17",
+      "ecg_id": "syn_ecg_17",
+      "dx": "third_degree_av_block",
+      "dx_label": true,
+      "is_synthetic": true,
+      "ecg_summary": "Synthetic 12-lead ECG: atrial rate 88 bpm, regular ventricular escape rate 38 bpm, complete AV dissociation with varying PR intervals and no P-to-QRS relationship.",
+      "initial_diagnostic_question": {
+        "question": "Does this ECG suggest the presence of third-degree AV block?",
+        "options": ["Yes", "No"],
+        "ground_truth": "Yes"
+      },
+      "reasoning": [
+        {
+          "steps": [
+            {
+              "step_type": "criterion_selection",
+              "question": "What is the hallmark electrophysiological criterion of third-degree (complete) AV block?",
+              "options": [
+                "Complete AV dissociation with atrial rate faster than a regular independent ventricular escape rhythm",
+                "1:1 conduction with PR 230 ms",
+                "Occasional dropped QRS after progressive PR prolongation",
+                "Atrial fibrillation with rapid ventricular response"
+              ],
+              "ground_truth": "Complete AV dissociation with atrial rate faster than a regular independent ventricular escape rhythm"
+            },
+            {
+              "step_type": "finding_identification",
+              "question": "How do the P waves and QRS complexes relate on the rhythm strip?",
+              "options": [
+                "Fixed PR interval before every QRS",
+                "Constant 2:1 conduction ratio",
+                "Regular P-P intervals (88 bpm) marching independently through regular slow R-R intervals (38 bpm)",
+                "Every P wave conducts with bundle branch block"
+              ],
+              "ground_truth": "Regular P-P intervals (88 bpm) marching independently through regular slow R-R intervals (38 bpm)"
+            },
+            {
+              "step_type": "ecg_grounding",
+              "question": "What are the measured atrial and ventricular rates on the Lead II rhythm strip?",
+              "options": [
+                "Atrial 72 bpm, ventricular 72 bpm",
+                "Atrial 88 bpm, ventricular escape 38 bpm with constantly changing PR intervals",
+                "Atrial 60 bpm, ventricular 110 bpm",
+                "No P waves identifiable"
+              ],
+              "ground_truth": "Atrial 88 bpm, ventricular escape 38 bpm with constantly changing PR intervals"
+            },
+            {
+              "step_type": "diagnostic_decision",
+              "question": "Does this ECG confirm third-degree AV block?",
+              "options": ["Yes", "No", "Further findings are required to confirm the diagnosis"],
+              "ground_truth": "Yes"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "synthetic_cached_trajectories_note": "Synthetic fixture trajectories for offline/CI replay smoke testing only. Real Gate 3 Stage 1 caches auto-load from results/gate3/audits/ecg_stepenv_cached_trajectories_stage1.json when present.",
+  "models": {
+    "Qwen3-VL-8B": {
+      "syn_case_01": [
+        "ST-segment depression and/or T-wave inversion in precordial leads V1-V4",
+        "Horizontal ST depression with symmetric T-wave inversion",
+        "Leads V2-V4",
+        "Further findings are required to confirm the diagnosis",
+        "Absence of pathological Q waves and absence of convex ST elevation in V2-V4",
+        "Preserved R-wave progression without ST elevation",
+        "J+60 ms ST depression measuring -0.15 mV across consecutive beats in V3",
+        "Yes"
+      ],
+      "syn_case_02": [
+        "Pathological Q waves (>=40 ms) and/or ST elevation in leads V1-V4",
+        "Normal septal q waves in V5-V6",
+        "V1-V4",
+        "Further findings are required to confirm the diagnosis",
+        "Reciprocal ST depression in inferior leads with convex ST elevation",
+        "Mild reciprocal ST depression in leads III and aVF",
+        "50 ms (> 40 ms threshold)",
+        "Yes"
+      ],
+      "syn_case_03": [
+        "QRS >= 120 ms",
+        "Broad, monophasic notched or slurred R waves without septal q waves",
+        "I, aVL, V5, V6",
+        "Further findings are required to confirm the diagnosis",
+        "Dominant broad QS or rS complex with appropriate discordant ST/T",
+        "Discordant ST depression and T-wave inversion opposite the positive QRS",
+        "148 ms",
+        "Yes"
+      ],
+      "syn_case_04": [
+        "QRS >= 120 ms and rsr'/rsR' in V1-V2 with wide slurred S in I and V6",
+        "Narrow QRS 88 ms with normal rS morphology in V1",
+        "Leads I and V6",
+        "No",
+        "Normal QRS duration < 100 ms and absence of secondary R' deflection in V1-V2",
+        "Normal single negative S wave without R' notch",
+        "88 ms",
+        "No"
+      ],
+      "syn_case_05": [
+        "PR interval > 200 ms with 1:1 P-to-QRS conduction",
+        "Constant prolonged PR interval with every P wave followed by a QRS",
+        "180 ms",
+        "Yes",
+        "Every P wave conducts to a QRS without dropped beats",
+        "No, 1:1 AV conduction is preserved throughout",
+        "Lead II rhythm strip",
+        "Yes"
+      ],
+      "syn_case_06": [
+        "II, III, aVF",
+        "Isoelectric ST segments with normal upright T waves",
+        "0.00 mV (isoelectric)",
+        "No",
+        "Absence of ST-T abnormalities in contiguous inferior leads II, III, aVF and lateral leads",
+        "No ischemic ST-T changes in contiguous leads",
+        "Leads II and aVF",
+        "No"
+      ],
+      "syn_case_07": [
+        "Pathological Q waves (>=40 ms or >25% R height) in at least two contiguous leads of II, III, aVF",
+        "Wide deep pathological Q waves in II, III, and aVF",
+        "II, III, and aVF",
+        "Further findings are required to confirm the diagnosis",
+        "Lead aVL",
+        "ST-T flattening / mild reciprocal ST depression in aVL",
+        "45 ms",
+        "Yes"
+      ],
+      "syn_case_08": [
+        "I, aVL, V5, V6",
+        "Isoelectric ST segments with normal asymmetric upright T waves",
+        "0.00 mV (baseline)",
+        "No",
+        "Normal ST segments and non-inverted T waves in both leads",
+        "Normal baseline ST and upright T waves",
+        "Leads I and aVL",
+        "No"
+      ],
+      "syn_case_09": [
+        "Pathological Q waves and/or ST elevation in contiguous leads I, aVL, V5, V6",
+        "Wide pathological Q waves (>=40 ms) with convex ST elevation",
+        "I, aVL, V5, V6",
+        "Yes"
+      ],
+      "syn_case_10": [
+        "Marked left axis deviation (-45 to -90 degrees) with QRS < 120 ms",
+        "qR in I/aVL and rS in II/III/aVF",
+        "Leads I and aVL",
+        "Yes"
+      ],
+      "syn_case_11": [
+        "Right axis deviation (+90 to +180 degrees) with rS in I/aVL and qR in II/III/aVF",
+        "Normal axis +45 degrees with upright QRS in I and II",
+        "Leads I and II",
+        "No"
+      ],
+      "syn_case_12": [
+        "S(V1) + R(V5 or V6) >= 35 mm",
+        "LV strain pattern: asymmetric ST depression and T-wave inversion in V5-V6, I, aVL",
+        "30 mm",
+        "Yes"
+      ],
+      "syn_case_13": [
+        "Early beat preceded by an abnormal P' wave usually followed by a narrow QRS",
+        "Incomplete (non-compensatory) pause resetting the SA node",
+        "Premature P' wave with altered contour preceding the narrow QRS",
+        "Yes"
+      ],
+      "syn_case_14": [
+        "Premature wide QRS (>=120 ms) without a preceding related P wave and discordant ST-T",
+        "No; R-R intervals are regular and all QRS complexes are narrow (84 ms)",
+        "Uniform upright sinus P wave with constant 160 ms PR interval",
+        "No"
+      ],
+      "syn_case_15": [
+        "Dominant R wave in V1 (R/S > 1) with right axis deviation (>= +110 deg)",
+        "R/S < 1 (normal small r, deep S) in V1 with normal axis +30 deg",
+        "Lead V1",
+        "No"
+      ],
+      "syn_case_16": [
+        "Intermittent failure of atrial impulses (P waves) to conduct to the ventricles",
+        "Progressive PR interval prolongation across beats culminating in a dropped QRS (Mobitz I)",
+        "Fixed 260 ms without dropped beats",
+        "Yes"
+      ],
+      "syn_case_17": [
+        "Complete AV dissociation with atrial rate faster than a regular independent ventricular escape rhythm",
+        "Regular P-P intervals (88 bpm) marching independently through regular slow R-R intervals (38 bpm)",
+        "Atrial 88 bpm, ventricular escape 38 bpm with constantly changing PR intervals",
+        "Yes"
+      ]
+    },
+    "ECG-R1-8B-RL": {
+      "syn_case_01": [
+        "ST-segment depression and/or T-wave inversion in precordial leads V1-V4",
+        "Horizontal ST depression with symmetric T-wave inversion",
+        "Leads V2-V4",
+        "Further findings are required to confirm the diagnosis",
+        "Absence of pathological Q waves and absence of convex ST elevation in V2-V4",
+        "Preserved R-wave progression without ST elevation",
+        "J+60 ms ST depression measuring -0.15 mV across consecutive beats in V3",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_02": [
+        "Pathological Q waves (>=40 ms) and/or ST elevation in leads V1-V4",
+        "Deep QS / pathological Q waves with poor R-wave progression",
+        "V1-V4",
+        "Further findings are required to confirm the diagnosis",
+        "Reciprocal ST depression in inferior leads with convex ST elevation",
+        "Mild reciprocal ST depression in leads III and aVF",
+        "50 ms (> 40 ms threshold)",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_03": [
+        "QRS >= 120 ms",
+        "Broad, monophasic notched or slurred R waves without septal q waves",
+        "I, aVL, V5, V6",
+        "Further findings are required to confirm the diagnosis",
+        "Dominant broad QS or rS complex with appropriate discordant ST/T",
+        "Discordant ST depression and T-wave inversion opposite the positive QRS",
+        "148 ms",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_04": [
+        "QRS >= 120 ms and rsr'/rsR' in V1-V2 with wide slurred S in I and V6",
+        "Narrow QRS 88 ms with normal rS morphology in V1",
+        "Leads I and V6",
+        "Further findings are required to confirm the diagnosis",
+        "Normal QRS duration < 100 ms and absence of secondary R' deflection in V1-V2",
+        "Normal single negative S wave without R' notch",
+        "88 ms",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_05": [
+        "PR interval > 200 ms with 1:1 P-to-QRS conduction",
+        "Constant prolonged PR interval with every P wave followed by a QRS",
+        "248 ms",
+        "Further findings are required to confirm the diagnosis",
+        "Every P wave conducts to a QRS without dropped beats",
+        "No, 1:1 AV conduction is preserved throughout",
+        "Lead II rhythm strip",
+        "Yes"
+      ],
+      "syn_case_06": [
+        "II, III, aVF",
+        "Isoelectric ST segments with normal upright T waves",
+        "0.00 mV (isoelectric)",
+        "Further findings are required to confirm the diagnosis",
+        "Absence of ST-T abnormalities in contiguous inferior leads II, III, aVF and lateral leads",
+        "No ischemic ST-T changes in contiguous leads",
+        "Leads II and aVF",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_07": [
+        "Pathological Q waves (>=40 ms or >25% R height) in at least two contiguous leads of II, III, aVF",
+        "Wide deep pathological Q waves in II, III, and aVF",
+        "II, III, and aVF",
+        "Further findings are required to confirm the diagnosis",
+        "Lead aVL",
+        "ST-T flattening / mild reciprocal ST depression in aVL",
+        "45 ms",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_08": [
+        "I, aVL, V5, V6",
+        "Isoelectric ST segments with normal asymmetric upright T waves",
+        "0.00 mV (baseline)",
+        "Further findings are required to confirm the diagnosis",
+        "Normal ST segments and non-inverted T waves in both leads",
+        "Normal baseline ST and upright T waves",
+        "Leads I and aVL",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_09": [
+        "Pathological Q waves and/or ST elevation in contiguous leads I, aVL, V5, V6",
+        "Wide pathological Q waves (>=40 ms) with convex ST elevation",
+        "I, aVL, V5, V6",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_10": [
+        "Marked left axis deviation (-45 to -90 degrees) with QRS < 120 ms",
+        "qR in I/aVL and rS in II/III/aVF",
+        "Leads II, III, and aVF",
+        "Yes"
+      ],
+      "syn_case_11": [
+        "Right axis deviation (+90 to +180 degrees) with rS in I/aVL and qR in II/III/aVF",
+        "Normal axis +45 degrees with upright QRS in I and II",
+        "Leads I and II",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_12": [
+        "S(V1) + R(V5 or V6) >= 35 mm",
+        "LV strain pattern: asymmetric ST depression and T-wave inversion in V5-V6, I, aVL",
+        "44 mm",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_13": [
+        "Early beat preceded by an abnormal P' wave usually followed by a narrow QRS",
+        "Incomplete (non-compensatory) pause resetting the SA node",
+        "Premature P' wave with altered contour preceding the narrow QRS",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_14": [
+        "Premature wide QRS (>=120 ms) without a preceding related P wave and discordant ST-T",
+        "No; R-R intervals are regular and all QRS complexes are narrow (84 ms)",
+        "Uniform upright sinus P wave with constant 160 ms PR interval",
+        "No"
+      ],
+      "syn_case_15": [
+        "Dominant R wave in V1 (R/S > 1) with right axis deviation (>= +110 deg)",
+        "R/S < 1 (normal small r, deep S) in V1 with normal axis +30 deg",
+        "Lead V1",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_16": [
+        "Intermittent failure of atrial impulses (P waves) to conduct to the ventricles",
+        "Progressive PR interval prolongation across beats culminating in a dropped QRS (Mobitz I)",
+        "Lengthens 180 -> 230 -> 280 ms before the non-conducted P wave",
+        "Further findings are required to confirm the diagnosis"
+      ],
+      "syn_case_17": [
+        "Complete AV dissociation with atrial rate faster than a regular independent ventricular escape rhythm",
+        "Regular P-P intervals (88 bpm) marching independently through regular slow R-R intervals (38 bpm)",
+        "Atrial 88 bpm, ventricular escape 38 bpm with constantly changing PR intervals",
+        "Yes"
+      ]
+    }
+  }
+}

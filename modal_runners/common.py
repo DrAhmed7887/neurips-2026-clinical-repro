@@ -343,8 +343,10 @@ def remote_environment_metadata(command: str, seeds: Optional[Dict[str, str]], s
     }
     try:
         import torch  # type: ignore
-        meta["torch"] = torch.__version__
-        meta["cuda_runtime"] = torch.version.cuda
+        # Cast explicitly: torch.__version__ is a TorchVersion subclass that fails to
+        # unpickle on local drivers without torch installed.
+        meta["torch"] = str(torch.__version__)
+        meta["cuda_runtime"] = str(torch.version.cuda) if torch.version.cuda is not None else None
     except Exception:
         pass
     if include_pip_freeze:

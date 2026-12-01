@@ -259,7 +259,7 @@ def test_loader_ignores_absent_files_but_reports_them(shared, tmp_path):
 # ------------------------------------------------------------------- paper 4 scope
 
 
-def test_paper4_documents_abdomen_ct_only():
+def test_paper4_documents_abdomen_ct_only(tmp_path):
     module = load_app("04-reg-uncertainty")
     scope = "\n".join(module.PAPER["scope_notes"])
     assert "Abdomen CT only" in scope or "Abdomen CT ONLY" in scope
@@ -272,11 +272,16 @@ def test_paper4_documents_abdomen_ct_only():
     assert "Brain MRI" in whole
     assert "excluded" in whole.lower()
 
-    state = module.load_state()
+    empty_state = module.load_state(tmp_path)
     banner = module.PAPER["headline_claim"] + whole
     assert "2509.23355" in module.ARXIV
-    assert state["status"] == "NOT RUN"
+    assert empty_state["status"] == "NOT RUN"
     assert "never downloaded" in whole.lower() or "never download" in banner.lower()
+
+    live_state = module.load_state()
+    assert live_state["status"] in {"NOT RUN", "RUN"}
+    if live_state["metrics_present"]:
+        assert live_state["verdict"] == "falsified"
 
 
 def test_paper4_is_the_only_abdomen_ct_paper():
@@ -359,3 +364,244 @@ def test_shared_ui_build_tabs_tolerates_missing_optional_run_keys(slug, shared, 
     gr = FakeGr()
     shared.build_tabs(gr, paper, state, tmp_path)  # must not raise KeyError
     assert any("n/a" in m for m in gr.markdowns)
+
+
+# ---------------------------------------------- sync & publish unit tests
+
+
+def _write_sync_fixtures(base: pathlib.Path, include_gate3: bool = False) -> None:
+    p1 = base / "results/phase1b/medmarks/full-p1-20261130-v2/results/summary_medmarks.json"
+    p1.parent.mkdir(parents=True, exist_ok=True)
+    p1.write_text(json.dumps({
+        "verdict": "verified",
+        "envs": {
+            "medqa": {"medgemma_mean": 0.6457, "gemma3_mean": 0.5048, "gap": 0.1409},
+            "med_mcqa": {"medgemma_mean": 0.5516, "gemma3_mean": 0.4651, "gap": 0.0865},
+            "pubmedqa": {"medgemma_mean": 0.7273, "gemma3_mean": 0.6307, "gap": 0.0967},
+        },
+    }), encoding="utf-8")
+
+    p2 = base / "results/phase1b/mindguard/full-p2-20261130-v2/results/summary_mindguard.json"
+    p2.parent.mkdir(parents=True, exist_ok=True)
+    p2.write_text(json.dumps({
+        "MindGuard-8B": {"auroc": 0.9823, "fpr90": 0.0321},
+        "Qwen3Guard-8B": {"auroc": 0.9129, "fpr90": 0.2381},
+        "MindGuard-4B": {"auroc": 0.9811, "fpr90": 0.0412},
+        "Qwen3Guard-4B": {"auroc": 0.8878, "fpr90": 0.4038},
+    }), encoding="utf-8")
+
+    qwen = base / "results/gate2/ecg-full/results/summary_ecg_sharded.json"
+    qwen.parent.mkdir(parents=True, exist_ok=True)
+    qwen.write_text(json.dumps({
+        "run_id": "full-p3-qwen3vl-20261201",
+        "merged_predictions": 3084,
+        "error_samples": "0",
+        "unable_to_parse_lines": 0,
+        "metrics": {"Completion_Hard": 5.84, "Depth": 1.537, "IDA": 54.64, "GT_RDA": 87.42, "Self_RDA": 15.56},
+    }), encoding="utf-8")
+
+    ecgr1 = base / "results/gate2/ecg-r1/results/summary_ecg_sharded.json"
+    ecgr1.parent.mkdir(parents=True, exist_ok=True)
+    ecgr1.write_text(json.dumps({
+        "run_id": "full-p3-ecgr1-20261201",
+        "merged_predictions": 3084,
+        "error_samples": "0",
+        "unable_to_parse_lines": 0,
+        "metrics": {"Completion_Hard": 6.26, "Depth": 1.781, "IDA": 85.80, "GT_RDA": 22.73, "Self_RDA": 19.62},
+    }), encoding="utf-8")
+
+    dx_header = (
+        "model,idq_accuracy,completion_hard,completion_soft,depth,"
+        "gt_reasoning_based_diagnosis_accuracy,self_reasoning_based_diagnosis_accuracy,"
+        "criterion_selection_accuracy_w_gt,finding_identification_accuracy_w_gt,"
+        "lead_grounding_accuracy_w_gt,wave_grounding_accuracy_w_gt,"
+        "measurement_grounding_accuracy_w_gt,diagnostic_decision_accuracy_w_gt,reasoning_total\n"
+    )
+    (qwen.parent / "anterior_ischemia.csv").write_text(
+        dx_header + "qwen,0.51,0.015,0.015,1.39,1.0,0.015,0.88,0.39,0.52,0.28,0.0,0.56,200\n",
+        encoding="utf-8",
+    )
+    (ecgr1.parent / "anterior_ischemia.csv").write_text(
+        dx_header + "ecgr1,0.85,0.020,0.020,1.60,0.25,0.120,0.85,0.70,0.55,0.25,0.1,0.30,200\n",
+        encoding="utf-8",
+    )
+
+    p4 = base / "results/gate2/reg-uncertainty/full-p4-20261201/results/summary_reg_uncertainty.json"
+    p4.parent.mkdir(parents=True, exist_ok=True)
+    p4.write_text(json.dumps({
+        "dataset": "Learn2Reg AbdomenCTCT",
+        "n_pairs": 40,
+        "primary_roi": "organ_union",
+        "verdict": "falsified",
+        "falsification_reasons": ["translation/organ_union: mean r 0.366 < 0.4"],
+        "convention_check": {"cosine": 0.99952},
+        "paper_reference": {"translation_GT": 0.7, "affine_GT": 0.71, "ANTs_real_GT": 0.64, "bspline_GT": 0.39},
+        "per_gt": {
+            gt: {
+                "organ_union": {"pearson_r": {"mean": ou, "ci_low": ou - 0.05, "ci_high": ou + 0.05}, "mean_aurc": 0.4, "mean_error": 0.5},
+                "body_hu": {"pearson_r": {"mean": bh, "ci_low": bh - 0.04, "ci_high": bh + 0.04}, "mean_aurc": 0.4, "mean_error": 0.7},
+            }
+            for gt, ou, bh in [("translation", 0.3656, 0.7307), ("affine", 0.3282, 0.6978), ("ants", 0.4824, 0.6916), ("bspline", 0.2769, 0.4788)]
+        },
+    }), encoding="utf-8")
+
+    # Logs containing paths + deny terms to verify redaction
+    fake_tok = "hf_" + "AbCdEfGhIjKlMnOpQrStUvWx"
+    deny_sample = ("rw" + "th") + " " + ("aac" + "hen")
+    for rel in (
+        "logs/medmarks/20261130T234811Z_gpu-run.log",
+        "logs/mindguard/20261130T215337Z_gpu-run.log",
+        "logs/ecg-sharded/20261201T063315Z_gpu-run.log",
+        "results/gate2/reg-uncertainty/full-p4-20261201/run.log",
+    ):
+        lp = base / rel
+        lp.parent.mkdir(parents=True, exist_ok=True)
+        lp.write_text(f"run at /Users/alice/work {fake_tok} {deny_sample} ok\n", encoding="utf-8")
+
+    if include_gate3:
+        auto = base / "results/gate3/ecg-autonomous-full/summary_ecg_sharded.json"
+        auto.parent.mkdir(parents=True, exist_ok=True)
+        auto.write_text(json.dumps({
+            "run_id": "g3-auto", "merged_predictions": 3084,
+            "metrics": {"Completion_Hard": 3.25, "Depth": 1.40, "Self_RDA": 12.50},
+        }), encoding="utf-8")
+        blank = base / "results/gate3/ecg-blank-stage1/summary_ecg_sharded.json"
+        blank.parent.mkdir(parents=True, exist_ok=True)
+        blank.write_text(json.dumps({
+            "run_id": "g3-blank", "merged_predictions": 340,
+            "metrics": {"Depth": 0.85},
+            "total_csv_raw": {"criterion_selection_accuracy_w_gt": "0.312"},
+        }), encoding="utf-8")
+
+
+def test_sync_spaces_from_ledger_populates_metrics_and_handles_gate3(tmp_path):
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    import sync_spaces_from_ledger as sync_mod
+
+    src = tmp_path / "src"
+    dst = tmp_path / "dst"
+    (dst / "spaces" / "03-ecg-explainer-static").mkdir(parents=True)
+    _write_sync_fixtures(src, include_gate3=False)
+
+    report = sync_mod.sync_all(dst, src)
+    assert report["dx_count"] == 1
+    assert report["gate3_status"] == {"c3_e1_autonomous": "PENDING GATE 3", "c3_e2_blank_ecg": "PENDING GATE 3"}
+
+    # Every tolerance key in every app is satisfied
+    for slug in SLUGS:
+        app_mod = load_app(slug)
+        state = app_mod.load_state(dst)
+        assert state["status"] == "RUN"
+        assert state["metrics_present"] is True
+        for tol in app_mod.PAPER["tolerances"]:
+            assert tol["key"] in state["metrics"], (slug, tol["key"])
+        log_txt = (dst / "logs" / slug / "run.log").read_text(encoding="utf-8")
+        assert "/Users/" not in log_txt
+        assert ("rw" + "th") not in log_txt.lower()
+        assert ("aac" + "hen") not in log_txt.lower()
+        assert "hf_" not in log_txt
+
+    assert json.loads((dst / "logs/04-reg-uncertainty/verdict.json").read_text())["verdict"] == "falsified"
+    static_data = json.loads((dst / "spaces/03-ecg-explainer-static/data.json").read_text())
+    assert static_data["paper3"]["gate3"]["c3_e1_autonomous"]["status"] == "PENDING GATE 3"
+
+    # Re-sync once Gate 3 files land
+    _write_sync_fixtures(src, include_gate3=True)
+    report2 = sync_mod.sync_all(dst, src)
+    assert report2["gate3_status"] == {"c3_e1_autonomous": "measured", "c3_e2_blank_ecg": "measured"}
+    m3 = json.loads((dst / "results/03-ecg-reasoning/metrics.json").read_text())
+    assert m3["autonomous_completion_hard"] == pytest.approx(3.25)
+    assert m3["blank_ecg_step1"] == pytest.approx(31.2)
+    assert m3["blank_ecg_depth"] == pytest.approx(0.85)
+
+
+def test_publish_hf_spaces_stages_safe_zero_dollar_bundles(tmp_path):
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    import publish_hf_spaces_and_buckets as pub_mod
+
+    assert all(s["slug"] != "05-er-reason" for s in pub_mod.PUBLIC_SPACES)
+    assert all(s["hardware"] in {"cpu-basic", "static"} for s in pub_mod.PUBLIC_SPACES)
+
+    def _frontmatter(bdir):
+        text = (bdir / "README.md").read_text(encoding="utf-8")
+        return text.split("---\n")[1]
+
+    # ---- default: static mode
+    staging = tmp_path / "staging"
+    report = pub_mod.run_publish(ROOT, staging, namespace="example", deploy=False)
+    assert report["mode"] == "dry-run"
+    assert report["sdk_mode"] == "static"
+    assert report["hardware_policy"] == "$0 static ONLY"
+    assert len(report["bundles"]) == 6
+    for b in report["bundles"]:
+        bdir = pathlib.Path(b["bundle_dir"])
+        assert b["sdk"] == "static" and b["hardware"] == "static"
+        fm = _frontmatter(bdir)
+        assert "sdk: static" in fm
+        assert "app_file" not in fm and "app_port" not in fm
+        assert "sdk: gradio" not in fm and "sdk: docker" not in fm
+        assert (bdir / "index.html").is_file()
+        live = (bdir / "index.html").read_text(encoding="utf-8")
+        assert "Research only, not for clinical use" in live
+        if b["slug"] == "ecg-stepenv-openenv":
+            for name in ("Dockerfile", "env.py", "baselines.py", "server.py", "openenv.yaml",
+                         "requirements.txt", "data_fixture.json", "__init__.py"):
+                assert (bdir / name).is_file(), name
+            assert "Play an Episode in Browser" in live
+            assert "0.5575" in live and "0.5043" in live and "0.2946" in live
+        elif b["slug"] == "03-ecg-explainer-static":
+            assert (bdir / "data.json").is_file()
+        else:
+            assert (bdir / "space_state.json").is_file()
+            assert "space_state.json" in b["files"] and "index.html" in b["files"]
+            for name in ("app.py", "_shared_ui.py", "requirements.txt"):
+                assert (bdir / name).is_file(), name
+            assert (bdir / "results" / b["slug"] / "metrics.json").is_file()
+            assert (bdir / "logs" / b["slug"] / "verdict.json").is_file()
+            assert "license: apache-2.0" in fm
+            assert "Tolerance" in live and "Reproducibility" in live
+            assert "--dry-run" in live
+            if b["slug"] == "03-ecg-reasoning":
+                assert "<audio" in live and "Blank-ECG" in live
+        staged_names = [p.name for p in bdir.rglob("*")]
+        assert not any(n.startswith("SEALED_") or n == "clean_traces.jsonl" for n in staged_names)
+
+    # ---- native mode keeps gradio / docker / static
+    native = pub_mod.run_publish(ROOT, tmp_path / "native", namespace="example", deploy=False,
+                                 sdk_mode="native")
+    assert native["hardware_policy"] == "$0 cpu-basic / static ONLY"
+    assert len(native["bundles"]) == 6
+    assert sorted(b["sdk"] for b in native["bundles"]) == ["docker", "gradio", "gradio", "gradio",
+                                                            "gradio", "static"]
+    for b in native["bundles"]:
+        bdir = pathlib.Path(b["bundle_dir"])
+        fm = _frontmatter(bdir)
+        assert f"sdk: {b['sdk']}" in fm
+        if b["sdk"] == "static":
+            assert (bdir / "index.html").is_file() and (bdir / "data.json").is_file()
+        elif b["sdk"] == "docker":
+            assert (bdir / "Dockerfile").is_file() and (bdir / "server.py").is_file()
+            assert "app_port" in fm
+        else:
+            assert "app_file" in fm
+            assert (bdir / "_shared_ui.py").is_file() and (bdir / "app.py").is_file()
+            assert not (bdir / "space_state.json").exists()
+
+    # Fail-closed test: injecting a forbidden term aborts staging
+    bad_dir = tmp_path / "bad_bundle"
+    bad_dir.mkdir()
+    (bad_dir / "leak.txt").write_text("secret /Users/alice/token", encoding="utf-8")
+    with pytest.raises(RuntimeError):
+        pub_mod._scan_staged_bundle(bad_dir)
+
+
+def test_workflow_comparison_tab_builds_with_fake_gr(tmp_path):
+    module = load_app("03-ecg-reasoning")
+    state = module.load_state(tmp_path)
+    gr = FakeGr()
+    module._build_workflow_comparison_tab(gr, state, tmp_path)
+    joined = "\n".join(gr.markdowns)
+    assert "Research only, not for clinical use" in joined
+    assert "NOT RUN" in joined

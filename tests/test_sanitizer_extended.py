@@ -229,3 +229,49 @@ def test_google_key_trailing_hyphen_and_quoted_multitoken_phi():
     assert gkey not in txt and "Jan 1, 1990" not in txt and "ABC 123" not in txt
     assert counts["GOOGLE_API_KEY"] == 1 and counts["PATIENT_META"] == 2
     assert st.find_violations(gkey)[0]["pattern"] == "GOOGLE_API_KEY"
+
+
+def test_prepare_sanitized_traces_excludes_sealed_and_private_and_passes_assertions(tmp_path: pathlib.Path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import prepare_sanitized_traces as pst  # noqa: E402
+
+    log_dir = tmp_path / "logs" / "ecg-sharded"
+    priv_dir = log_dir / "privacy-private"
+    log_dir.mkdir(parents=True)
+    priv_dir.mkdir(parents=True)
+
+    term_a = "rw" + "th"
+    term_b = "aa" + "chen"
+    # Excluded files that must never appear in clean output
+    (priv_dir / "secret_notes.json").write_text(json.dumps({"leak": "DO_NOT_INCLUDE_PRIV"}), encoding="utf-8")
+    (log_dir / "SEALED_grader_audit_key_n100.json").write_text(json.dumps({"leak": "DO_NOT_INCLUDE_SEALED"}), encoding="utf-8")
+
+    # Included files with paths, deny terms, secrets, and PHI
+    (log_dir / "run.log").write_text(
+        f"path /Users/testuser/work {term_a} {term_b} key={GOOGLE_KEY} patient_id=P-4242\n",
+        encoding="utf-8",
+    )
+    (log_dir / "run.json").write_text(
+        json.dumps({"patient_id": "P-9999", "note": f"{OPENROUTER_KEY} /home/alice/x"}),
+        encoding="utf-8",
+    )
+
+    out_jsonl = tmp_path / "out" / "clean_traces.jsonl"
+    out_card = tmp_path / "out" / "README.md"
+    summary = pst.prepare_sanitized_traces(
+        inputs=[log_dir],
+        output_jsonl=out_jsonl,
+        output_card=out_card,
+    )
+    assert summary["exit_code"] == 0
+    assert summary["n_files"] == 2
+    clean_text = out_jsonl.read_text(encoding="utf-8")
+    card_text = out_card.read_text(encoding="utf-8")
+    assert "DO_NOT_INCLUDE_PRIV" not in clean_text
+    assert "DO_NOT_INCLUDE_SEALED" not in clean_text
+    assert "P-4242" not in clean_text and "P-9999" not in clean_text
+    assert "/Users/" not in clean_text and "/home/" not in clean_text
+    assert term_a not in clean_text.lower() and term_b not in clean_text.lower()
+    assert "apache-2.0" in card_text.lower()
+    assert "HOLD FOR HUMAN REVIEW" in card_text
+    pst.assert_post_redaction_clean(out_jsonl, out_card)

@@ -1,0 +1,13 @@
+=== logs/mindguard/20261130T215337Z_gpu-run.log ===
+$ <HOME>/.cache/uv/builds-v0/.tmpGfvWk4/bin/python scripts/run_02_mindguard.py --scale-reduction none --conv-col auto --seed 42 --n-boot 2000 --mg-fpr-ci 0.015 0.098 --mg-auroc-ci 0.967 0.993
+# started_at=2026-11-30T21:53:37.134834+00:00 mode=real
+{
+  "artifact_dir": "/artifacts/runs/mindguard/full-p2-20261130-v2",
+  "commit_errors": {
+    "hf-model-cache": null,
+    "repro-artifacts": null
+  },
+  "returncode": 0,
+  "run_id": "full-p2-20261130-v2",
+  "status": "completed"
+}

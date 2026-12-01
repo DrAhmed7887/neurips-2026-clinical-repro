@@ -1,0 +1,20 @@
+{
+  "gemma3_medmcqa": 0.465056976651526,
+  "gemma3_medqa": 0.5048442000523697,
+  "gemma3_pubmedqa": 0.6306666666666666,
+  "medgemma_medmcqa": 0.5515977368714639,
+  "medgemma_medqa": 0.6457187745483112,
+  "medgemma_pubmedqa": 0.7273333333333333,
+  "medmcqa_gap": 0.08654076021993784,
+  "medqa_gap": 0.14087457449594143,
+  "pubmedqa_gap": 0.09666666666666668,
+  "tempswap_gemma3_medmcqa": 0.4644991632799426,
+  "tempswap_gemma3_medqa": 0.5147944488085886,
+  "tempswap_gemma3_pubmedqa": 0.6253333333333333,
+  "tempswap_medgemma_medmcqa": 0.5410789704358913,
+  "tempswap_medgemma_medqa": 0.6323644933228594,
+  "tempswap_medgemma_pubmedqa": 0.7126666666666667,
+  "tempswap_medmcqa_gap": 0.07657980715594864,
+  "tempswap_medqa_gap": 0.11757004451427078,
+  "tempswap_pubmedqa_gap": 0.08733333333333337
+}

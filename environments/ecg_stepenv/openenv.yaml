@@ -1,0 +1,46 @@
+spec_version: "0.1"
+name: ecg-stepenv
+version: 0.1.0
+license: Apache-2.0
+title: ECG-StepEnv
+description: >
+  OpenEnv RL environment for multi-step clinical ECG reasoning chains
+  (criterion selection, finding identification, ECG grounding, diagnostic decision)
+  with strict ground-truth leakage prevention and deterministic replay.
+disclaimer: "Research only, not for clinical use"
+runtime:
+  type: fastapi
+  entrypoint: environments.ecg_stepenv.server:app
+  port: 7860
+  health_path: /health
+endpoints:
+  landing: /
+  health: /health
+  reset: /reset
+  step: /step
+  state: /state
+  benchmark: /benchmark
+modes:
+  - name: step_dense
+    description: >
+      Evaluates every step (+1/N_steps if correct, 0 otherwise) without early
+      termination, appending only the agent's own prior actions (C3-E1 analog).
+  - name: chain_hard
+    description: >
+      Awards +1/N_steps per correct step, terminates immediately with 0
+      completion bonus on the first wrong step, and awards +1.0 bonus when the
+      entire reasoning chain is solved.
+guarantees:
+  leakage_guard: true
+  seed_deterministic: true
+  zero_patient_identifying_data: true
+data:
+  bundled_fixture: data_fixture.json
+  num_diagnoses: 17
+  auto_load_gate3_cache: results/gate3/audits/ecg_stepenv_cached_trajectories_stage1.json
+baselines:
+  - random_agent(seed=42)
+  - majority_option_agent
+  - defer_until_final_agent
+  - cached_replay_agent(Qwen3-VL-8B)
+  - cached_replay_agent(ECG-R1-8B-RL)

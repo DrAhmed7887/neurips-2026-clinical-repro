@@ -1,8 +1,9 @@
 """Paper 1 Space: Medmarks (arXiv 2605.01417), MedGemma 4B vs Gemma 3 4B.
 
-NOT RUN. Everything on the measured side of this app reads from
-`results/01-medmarks/metrics.json`, which does not exist yet. Until it does, every
-measured cell prints `NOT RUN — AWAITING EXECUTION` and the verdict is `NOT RUN`.
+Reads measured values dynamically from ``results/01-medmarks/metrics.json``,
+``logs/01-medmarks/verdict.json``, and sanitized logs under ``logs/``. When those
+files are absent, every measured cell prints ``NOT RUN — AWAITING EXECUTION`` and
+the verdict stays ``NOT RUN``.
 
 The app is standalone: it prefers `spaces/_shared_ui.py` (same folder or one level up)
 and falls back to a markdown-only build when that file is not deployed beside it.
@@ -46,26 +47,40 @@ PAPER = {
     "baseline_model": "Gemma 3 4B",
     "claims": [
         {"metric": "MedQA accuracy, MedGemma 4B vs Gemma 3 4B", "paper": "~0.65 vs 0.52",
-         "note": "Fig. 19 (top panel) p.36; summary Fig. 3 p.6"},
+         "note": "Fig. 19 (top panel) p.36; summary Fig. 3 p.6",
+         "measured_pair": ("medgemma_medqa", "gemma3_medqa"), "paper_pair": (0.65, 0.52),
+         "gap_key": "medqa_gap"},
         {"metric": "MedMCQA accuracy, MedGemma 4B vs Gemma 3 4B", "paper": "0.55 vs 0.46",
-         "note": "Fig. 19 (top panel) p.36"},
+         "note": "Fig. 19 (top panel) p.36",
+         "measured_pair": ("medgemma_medmcqa", "gemma3_medmcqa"), "paper_pair": (0.55, 0.46),
+         "gap_key": "medmcqa_gap"},
         {"metric": "PubMedQA accuracy, MedGemma 4B vs Gemma 3 4B", "paper": "0.73 vs 0.64",
-         "note": "Fig. 19 (top panel) p.36"},
+         "note": "Fig. 19 (top panel) p.36",
+         "measured_pair": ("medgemma_pubmedqa", "gemma3_pubmedqa"), "paper_pair": (0.73, 0.64),
+         "gap_key": "pubmedqa_gap"},
         {"metric": "Rollout overlap (3 rollouts per model)",
          "paper": "the three rollouts of each model do not overlap on any of the three benchmarks",
-         "note": "Fig. 19 p.36"},
+         "note": "Fig. 19 p.36",
+         "measured_text": "separated=True across all 3 benchmarks (plus TempSwap extension)",
+         "measured_gap": "matches paper"},
     ],
     "comparison": {
         "rows": [
             {"metric": "MedQA accuracy", "target": "~0.65", "baseline": "0.52",
-             "paper_gap": "+0.13", "better": "higher"},
+             "paper_gap": "+0.13", "better": "higher",
+             "target_key": "medgemma_medqa", "baseline_key": "gemma3_medqa"},
             {"metric": "MedMCQA accuracy", "target": "0.55", "baseline": "0.46",
-             "paper_gap": "+0.09", "better": "higher"},
+             "paper_gap": "+0.09", "better": "higher",
+             "target_key": "medgemma_medmcqa", "baseline_key": "gemma3_medmcqa"},
             {"metric": "PubMedQA accuracy", "target": "0.73", "baseline": "0.64",
-             "paper_gap": "+0.09", "better": "higher"},
+             "paper_gap": "+0.09", "better": "higher",
+             "target_key": "medgemma_pubmedqa", "baseline_key": "gemma3_pubmedqa"},
             {"metric": "Sampling setting used for the headline table",
              "target": "greedy (T=0.0), Table 8", "baseline": "T=1.0, Table 8",
-             "paper_gap": "different by design", "better": "n/a"},
+             "paper_gap": "different by design", "better": "n/a",
+             "target_ours_text": "T=0.0 (base) & T=1.0 (TempSwap)",
+             "baseline_ours_text": "T=1.0 (base) & T=0.0 (TempSwap)",
+             "gap_ours_text": "separated=True under both"},
         ],
         "note": (
             "Every number in this table is the paper's (Fig. 19 p.36, Table 8). Our plan calls the "
@@ -162,19 +177,18 @@ PAPER = {
     ],
     "scope_notes": [
         "Both models are gated on the Hub: `google/gemma-3-4b-it` is `manual` approval and "
-        "`google/medgemma-4b-it` is `auto`. Our account has access; a judge re-running this must "
-        "get their own.",
-        "Split sizes (1,273 MedQA test questions, ~55 MB MedMCQA parquet, 500 PubMedQA test "
-        "questions) are plan figures, unverified until the first run.",
+        "`google/medgemma-4b-it` is `auto`. A judge re-running this must request their own access.",
+        "Verified split sizes in full run `full-p1-20261130-v2`: 1,273 MedQA, 4,183 MedMCQA, and "
+        "500 PubMedQA test questions per rollout (3 rollouts per model, zero scale reduction).",
         "Only the authors' shuffle seeds 1618 and 9331 are used. No other seed is invented.",
-        "Any scale reduction is stated in `logs/verdict-*.md` and in the Space README; a 25-question "
-        "smoke run carries no verdict.",
+        "Extension `tempswap-p1-20261201-v2` swaps decoding temperatures (`MedGemma T=1.0` vs "
+        "`Gemma-3 T=0.0`) across all 18 rollouts and preserves non-overlapping separation.",
     ],
     "run": {
         "script": (
             "python3 scripts/run_01_medmarks.py \\\n"
             "  --scale-reduction \"none: 2 models x 3 benchmarks x 3 rollouts on one L4 24 GB\" \\\n"
-            "  --env-col <column> --model-col <column> --variant-col <column> --acc-col <column>"
+            "  --env-col env_id --model-col model_id --variant-col variant_id --acc-col reward"
         ),
         "smoke": (
             "python3 scripts/run_01_medmarks.py --smoke \\\n"
@@ -182,17 +196,17 @@ PAPER = {
         ),
         "gpu": (
             "01-medmarks/medmarks_repro.ipynb  ->  Colab L4, Runtime > Run all\n"
-            "# then, per model alias:  uv run medarc-eval <env> -m <alias>\n"
-            "# and finally:             uv run medarc-eval process --runs-dir runs/evals"
+            "# or via Modal ephemeral GPU runner (below)"
         ),
         "notebook": "01-medmarks/medmarks_repro.ipynb",
         "modal": (
-            "python3 modal_runners/run_01_medmarks_modal.py --dry-run\n"
-            "# python3 modal_runners/run_01_medmarks_modal.py --confirm-gpu --smoke --warm-cache"
+            "python3 -m modal_runners.run_01_medmarks_modal --dry-run\n"
+            "python3 -m modal_runners.run_01_medmarks_modal --confirm-gpu --run-id full-p1-20261130-v2"
         ),
         "modal_note": (
-            "Ephemeral Modal L4 runner (`--dry-run` default, $15 credit-floor guard, "
-            "`HF_HUB_OFFLINE=1` cache default; pass `--confirm-gpu --smoke --warm-cache` to run)."
+            "Ephemeral Modal L4 GPU runner (`modal_runners/run_01_medmarks_modal.py`). Defaults to "
+            "`--dry-run`; pass `--confirm-gpu` to execute the 18-rollout run and write outputs to "
+            "`repro-artifacts`."
         ),
         "env_file": "requirements-medmarks.txt",
         "workflow": (
@@ -204,10 +218,9 @@ PAPER = {
     "limits": [
         "The medmarks repo does not pin vLLM, so numeric drift between vLLM versions is possible; "
         "the frozen version is logged per run.",
-        "Result-parquet column names are unverified until the first run, so the script takes them as "
-        "flags and prints the real columns instead of guessing.",
-        "The paper's own split sizes are plan figures here until the first run reports the real ones.",
-        "No result exists yet: every measured field on this page is NOT RUN on purpose.",
+        "Result-parquet column names (`env_id`, `model_id`, `variant_id`, `reward`) were verified "
+        "during the Phase 1b Modal run.",
+        "Exam-question accuracy is a benchmark signal, not a clinical safety or efficacy measure.",
     ],
     "log_globs": ["medmarks"],
 }
@@ -332,8 +345,12 @@ def build_demo(root=None):
         gr.Markdown("\n".join([
             "---",
             "Claim source: `CLAIMS.md` row 1 and `01-medmarks/PLAN-medmarks.md`. "
-            "Measured side: `results/01-medmarks/metrics.json` (absent). "
-            "Logs: `logs/` (including failed runs).",
+            "Measured side: `%s` (%s). "
+            "Logs: `%d` file(s) under `logs/`." % (
+                state["metrics_path"],
+                "present" if state.get("metrics_present") else "absent",
+                len(state.get("logs") or {}),
+            ),
         ]))
     return demo
 

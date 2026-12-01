@@ -86,7 +86,8 @@ def build_app(args: argparse.Namespace):
     packages = c.load_requirements(c.ROOT / REQUIREMENTS_FILE)
     image = (modal.Image.debian_slim(python_version=c.container_python_version())
              .apt_install("git", "wget", "unzip")
-             .pip_install("uv", *packages))
+             # torch/torchvision pinned first so uniGradICON/icon_registration never pull a newer CUDA build
+             .pip_install("uv", "torch==2.6.0", "torchvision==0.21.0", *packages))
     # Targeted local files only (modal 1.6.4 has no modal.Mount): scripts/, tests/ (needed by
     # `pytest tests/test_equivariance.py`) and this paper's requirements file are added via
     # image.add_local_*. The repo root is never added, so .git/, .env and logs/ stay local.
@@ -147,7 +148,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     ap.add_argument("--trackio", action="store_true", help="also log metrics to trackio when installed")
     ap.add_argument("--scale-reduction", default="none", help="forwarded to the wrapped script")
     ap.add_argument("--script-arg", action="append", default=[],
-                    help="extra arg for the wrapped script (repeatable)")
+                    help="extra arg for the wrapped script (repeatable), e.g. --script-arg=--max-pairs "
+                         "--script-arg=10 --script-arg=--gt-types --script-arg=translation,affine")
     ap.add_argument("--logs-dir", default=str(c.LOGS))
     ap.add_argument("--results-dir", default=str(c.RESULTS))
     c.add_common_run_args(ap)

@@ -15,12 +15,12 @@ Order of runs once approved: 1, 2, 3, 4. Gates first: `google/gemma-3-4b-it` is 
 
 Two interchangeable lanes per paper; both feed the same `results/` + `logs/` + Space README. Nothing below has been executed.
 
-### Lane A — Colab
-Table above: `0{1..4}-*/` notebook, Runtime > Run all, or `scripts/run_0{1..4}_*.py`.
+### Lane A — Colab (existing)
+Table above: `0{1..4}-*/` notebook, Runtime > Run all, or `scripts/run_0{1..4}_*.py`. Costs Colab compute units (balance `590.59`, verified 26 Nov 2026).
 
-### Lane B — Modal (targets the $5,000 Best Reproduction on Modal prize)
-- Runners: `modal_runners/run_01_medmarks_modal.py`, `run_02_mindguard_modal.py`, `run_03_ecg_reasoning_modal.py`, `run_04_reg_uncertainty_modal.py` — ephemeral runners that mount `scripts/run_0{1..4}_*.py` onto persistent volumes and run it on a Modal GPU.
-- **Safety defaults:** every runner starts in **`--dry-run`** (prints the resolved app, image, GPU type, volumes and estimated cost; runs nothing). A real GPU run requires **both** the explicit **`--confirm-gpu`** flag **and** explicit PI sign-off for that named run, while enforcing the **$15 safety floor**; no unattended runs.
+### Lane B — Modal (new, targets the $5,000 Best Reproduction on Modal prize)
+- Runners: `modal_runners/run_01_medmarks_modal.py`, `run_02_mindguard_modal.py`, `run_03_ecg_reasoning_modal.py`, `run_04_reg_uncertainty_modal.py` — thin wrappers that mount the matching `scripts/run_0{1..4}_*.py` and run it on a Modal GPU.
+- **Safety defaults:** every runner starts in **`--dry-run`** (prints the resolved app, image, GPU type, volumes and estimated cost; runs nothing). A real GPU run requires **both** the explicit **`--confirm-gpu`** flag **and** Ahmed's `"yes"` for that named run in this session — same GPU gate as Colab. Modal balance `$371.53` (verified 26 Nov 2026) with a **$15 safety floor**; no unattended runs.
 - **Zero persistent endpoints:** runners use ephemeral `modal run` / function calls only. No persistent Modal endpoints, webhooks or scheduled triggers are left running; anything created is torn down at the end of the run.
 - Office hours for Modal-run help: Dec 1, 9am PT YouTube livestream (link TBD).
 

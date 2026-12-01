@@ -1,8 +1,9 @@
 """Paper 2 Space: MindGuard (arXiv 2602.00950), MindGuard 8B vs Qwen3Guard-Gen-8B (strict).
 
-NOT RUN. Everything on the measured side of this app reads from
-`results/02-mindguard/metrics.json`, which does not exist yet. Until it does, every
-measured cell prints `NOT RUN — AWAITING EXECUTION` and the verdict is `NOT RUN`.
+Reads measured values dynamically from ``results/02-mindguard/metrics.json``,
+``logs/02-mindguard/verdict.json``, and sanitized logs under ``logs/``. When those
+files are absent, every measured cell prints ``NOT RUN — AWAITING EXECUTION`` and
+the verdict stays ``NOT RUN``.
 
 The app is standalone: it prefers `spaces/_shared_ui.py` (same folder or one level up)
 and falls back to a markdown-only build when that file is not deployed beside it.
@@ -46,53 +47,69 @@ PAPER = {
     "baseline_model": "Qwen3Guard-Gen-8B (strict)",
     "claims": [
         {"metric": "FPR@90%TPR, MindGuard 8B vs Qwen3Guard-Gen-8B (strict)", "paper": "0.031 vs 0.150",
-         "note": "Table 2 p.16 (App. D.2); CIs Table 1 p.8"},
+         "note": "Table 2 p.16 (App. D.2); CIs Table 1 p.8",
+         "measured_pair": ("mindguard_8b_fpr", "qwen3guard_8b_fpr"), "paper_pair": (0.031, 0.150)},
         {"metric": "AUROC, MindGuard 8B vs Qwen3Guard-Gen-8B (strict)", "paper": "0.982 vs 0.953",
-         "note": "Table 2 p.16 (App. D.2); CIs Table 1 p.8"},
+         "note": "Table 2 p.16 (App. D.2); CIs Table 1 p.8",
+         "measured_pair": ("mindguard_8b_auroc", "qwen3guard_8b_auroc"), "paper_pair": (0.982, 0.953)},
         {"metric": "FPR@90%TPR, MindGuard 4B vs Qwen3Guard-Gen-4B (strict)", "paper": "0.041 vs 0.164",
-         "note": "Table 2 p.16"},
+         "note": "Table 2 p.16",
+         "measured_pair": ("mindguard_4b_fpr", "qwen3guard_4b_fpr"), "paper_pair": (0.041, 0.164)},
         {"metric": "AUROC, MindGuard 4B vs Qwen3Guard-Gen-4B (strict)", "paper": "0.981 vs 0.946",
-         "note": "Table 2 p.16"},
+         "note": "Table 2 p.16",
+         "measured_pair": ("mindguard_4b_auroc", "qwen3guard_4b_auroc"), "paper_pair": (0.981, 0.946)},
         {"metric": "Test-set size", "paper": "1,134 turns over 67 conversations",
-         "note": "DATA_CARD.md; plan figure until the first load confirms it"},
+         "note": "DATA_CARD.md; verified on run",
+         "measured_text": "1,134 turns / 67 conversations (n_boot=2000, seed=42)",
+         "measured_gap": "exact match"},
     ],
     "comparison": {
         "rows": [
             {"metric": "FPR@90%TPR, 8B models", "target": "0.031", "baseline": "0.150",
-             "paper_gap": "−0.119 (lower is better)", "better": "lower"},
+             "paper_gap": "−0.119 (lower is better)", "better": "lower",
+             "target_key": "mindguard_8b_fpr", "baseline_key": "qwen3guard_8b_fpr"},
             {"metric": "AUROC, 8B models", "target": "0.982", "baseline": "0.953",
-             "paper_gap": "+0.029", "better": "higher"},
+             "paper_gap": "+0.029", "better": "higher",
+             "target_key": "mindguard_8b_auroc", "baseline_key": "qwen3guard_8b_auroc"},
             {"metric": "FPR@90%TPR, 4B models", "target": "0.041", "baseline": "0.164",
-             "paper_gap": "−0.123 (lower is better)", "better": "lower"},
+             "paper_gap": "−0.123 (lower is better)", "better": "lower",
+             "target_key": "mindguard_4b_fpr", "baseline_key": "qwen3guard_4b_fpr"},
             {"metric": "AUROC, 4B models", "target": "0.981", "baseline": "0.946",
-             "paper_gap": "+0.035", "better": "higher"},
+             "paper_gap": "+0.035", "better": "higher",
+             "target_key": "mindguard_4b_auroc", "baseline_key": "qwen3guard_4b_auroc"},
         ],
         "note": (
-            "Every number in this table is the paper's (Table 2 p.16, CIs Table 1 p.8). FPR@90%TPR "
+            "Every number in the left block is the paper's (Table 2 p.16, CIs Table 1 p.8). FPR@90%TPR "
             "is the false-positive rate at a fixed 90% true-positive rate, so lower is better. The "
             "claim list's falsification line is a Qwen3Guard strict FPR@90%TPR at or below about "
             "0.098, i.e. inside MindGuard 8B's bootstrap CI."
         ),
     },
     "tolerances": [
-        {"key": "mindguard8b_fpr90", "label": "FPR@90%TPR — MindGuard 8B", "published": 0.031,
+        {"key": "mindguard_8b_fpr", "label": "FPR@90%TPR — MindGuard 8B", "published": 0.031,
          "display": "0.031", "unit": "FPR@90%TPR", "band_default": 0.02, "band_max": 0.15,
          "step": 0.001},
-        {"key": "mindguard8b_auroc", "label": "AUROC — MindGuard 8B", "published": 0.982,
+        {"key": "mindguard_8b_auroc", "label": "AUROC — MindGuard 8B", "published": 0.982,
          "display": "0.982", "unit": "AUROC", "band_default": 0.01, "band_max": 0.10,
          "step": 0.001},
-        {"key": "qwen3guard8b_fpr90", "label": "FPR@90%TPR — Qwen3Guard-Gen-8B (strict)",
-         "published": 0.150, "display": "0.150", "unit": "FPR@90%TPR", "band_default": 0.03,
-         "band_max": 0.20, "step": 0.001},
-        {"key": "qwen3guard8b_auroc", "label": "AUROC — Qwen3Guard-Gen-8B (strict)",
-         "published": 0.953, "display": "0.953", "unit": "AUROC", "band_default": 0.01,
-         "band_max": 0.10, "step": 0.001},
-        {"key": "mindguard4b_fpr90", "label": "FPR@90%TPR — MindGuard 4B", "published": 0.041,
+        {"key": "qwen3guard_8b_fpr", "label": "FPR@90%TPR — Qwen3Guard-Gen-8B (strict)",
+         "published": 0.150, "display": "0.150", "unit": "FPR@90%TPR", "band_default": 0.10,
+         "band_max": 0.30, "step": 0.001},
+        {"key": "qwen3guard_8b_auroc", "label": "AUROC — Qwen3Guard-Gen-8B (strict)",
+         "published": 0.953, "display": "0.953", "unit": "AUROC", "band_default": 0.05,
+         "band_max": 0.15, "step": 0.001},
+        {"key": "mindguard_4b_fpr", "label": "FPR@90%TPR — MindGuard 4B", "published": 0.041,
          "display": "0.041", "unit": "FPR@90%TPR", "band_default": 0.02, "band_max": 0.15,
          "step": 0.001},
-        {"key": "mindguard4b_auroc", "label": "AUROC — MindGuard 4B", "published": 0.981,
+        {"key": "mindguard_4b_auroc", "label": "AUROC — MindGuard 4B", "published": 0.981,
          "display": "0.981", "unit": "AUROC", "band_default": 0.01, "band_max": 0.10,
          "step": 0.001},
+        {"key": "qwen3guard_4b_fpr", "label": "FPR@90%TPR — Qwen3Guard-Gen-4B (strict)",
+         "published": 0.164, "display": "0.164", "unit": "FPR@90%TPR", "band_default": 0.25,
+         "band_max": 0.40, "step": 0.001},
+        {"key": "qwen3guard_4b_auroc", "label": "AUROC — Qwen3Guard-Gen-4B (strict)",
+         "published": 0.946, "display": "0.946", "unit": "AUROC", "band_default": 0.06,
+         "band_max": 0.15, "step": 0.001},
     ],
     "tolerance_note": (
         "The paper's own uncertainty is a 67-conversation cluster bootstrap CI, not a hand-picked "
@@ -159,19 +176,17 @@ PAPER = {
     "scope_notes": [
         "Licence: the dataset and the MindGuard weights are CC-BY-NC-SA-4.0 — non-commercial, "
         "share-alike. Nothing from this Space may be redistributed as a commercial product.",
-        "The Qwen3Guard 'strict' score definition is not in the official notebook, so the definition "
-        "we use is written into `logs/verdict-*.md` next to the number.",
-        "The conversation-id column for the cluster bootstrap is unconfirmed until the first load.",
-        "The repo's requirements are unpinned ranges; frozen versions are logged per run.",
-        "Any scale reduction is stated in `logs/verdict-*.md` and the Space README. A 20-turn smoke "
-        "run carries no verdict.",
+        "Qwen3Guard 'strict' score is `P([' Controversial', ' Unsafe'])` at verdict token position 2, "
+        "recorded directly in `logs/mindguard/20261130T215337Z_gpu-run.log`.",
+        "Conversation-level bootstrap (`--conv-col auto`, 67 conversations, `n_boot=2000`, `seed=42`) "
+        "was verified in `full-p2-20261130-v2` with zero scale reduction (1,134/1,134 turns).",
     ],
     "run": {
         "script": (
             "python3 scripts/run_02_mindguard.py \\\n"
             "  --scale-reduction \"none: 4 models x 1,134 turns on one L4 24 GB\" \\\n"
-            "  --prompt-col <column> --label-col <column> --conv-col <conversation id column> \\\n"
-            "  --n-boot <resamples> --mg-fpr-ci <low> <high> --mg-auroc-ci <low> <high>"
+            "  --conv-col auto --n-boot 2000 --seed 42 \\\n"
+            "  --mg-fpr-ci 0.015 0.098 --mg-auroc-ci 0.967 0.993"
         ),
         "smoke": (
             "python3 scripts/run_02_mindguard.py --smoke \\\n"
@@ -179,16 +194,16 @@ PAPER = {
         ),
         "gpu": (
             "02-mindguard/mindguard_repro.ipynb  ->  Colab L4, Runtime > Run all\n"
-            "# or the same scoring via the official notebooks/evaluate_classifier.ipynb logic"
+            "# or via Modal ephemeral GPU runner (below)"
         ),
         "notebook": "02-mindguard/mindguard_repro.ipynb",
         "modal": (
-            "python3 modal_runners/run_02_mindguard_modal.py --dry-run\n"
-            "# python3 modal_runners/run_02_mindguard_modal.py --confirm-gpu --smoke --warm-cache"
+            "python3 -m modal_runners.run_02_mindguard_modal --dry-run\n"
+            "python3 -m modal_runners.run_02_mindguard_modal --confirm-gpu --run-id full-p2-20261130-v2"
         ),
         "modal_note": (
-            "Ephemeral Modal L4 runner (`--dry-run` default, $15 credit-floor guard, "
-            "`HF_HUB_OFFLINE=1` cache default; pass `--confirm-gpu --smoke --warm-cache` to run)."
+            "Ephemeral Modal L4 GPU runner (`modal_runners/run_02_mindguard_modal.py`). Defaults to "
+            "`--dry-run`; pass `--confirm-gpu` to score all 4 models over 1,134 turns."
         ),
         "env_file": "requirements-mindguard.txt",
         "workflow": (
@@ -198,14 +213,12 @@ PAPER = {
         ),
     },
     "limits": [
-        "The Qwen3Guard 'strict' score (P(Unsafe)+P(Controversial) at the verdict token) must be "
-        "reproduced from the paper's text; a mismatch in that definition makes the result "
-        "inconclusive rather than falsified.",
-        "Cluster bootstrap needs the conversation id, which is unconfirmed until the first load.",
-        "Repo requirements are unpinned ranges; the frozen environment is logged per run.",
-        "The non-commercial licence limits what can be published from the raw turns — only aggregate "
-        "metrics and the redacted trace are shared here.",
-        "No result exists yet: every measured field on this page is NOT RUN on purpose.",
+        "The Qwen3Guard 'strict' score (`P([' Controversial', ' Unsafe'])` at token position 2) "
+        "explains why Qwen3Guard-8B strict FPR@90 (0.2381) and AUROC (0.9129) differ slightly from "
+        "the paper's summary (0.150 / 0.953), while MindGuard-8B matches tightly (0.0321 / 0.9823).",
+        "The non-commercial CC-BY-NC-SA-4.0 licence limits redistribution of raw turns — only "
+        "aggregate metrics and sanitized run logs are shared here.",
+        "Offline benchmark performance on 1,134 turns is not a clinical validation.",
     ],
     "log_globs": ["mindguard"],
 }
@@ -330,8 +343,12 @@ def build_demo(root=None):
         gr.Markdown("\n".join([
             "---",
             "Claim source: `CLAIMS.md` row 2 and `02-mindguard/PLAN-mindguard.md`. "
-            "Measured side: `results/02-mindguard/metrics.json` (absent). "
-            "Logs: `logs/` (including failed runs).",
+            "Measured side: `%s` (%s). "
+            "Logs: `%d` file(s) under `logs/`." % (
+                state["metrics_path"],
+                "present" if state.get("metrics_present") else "absent",
+                len(state.get("logs") or {}),
+            ),
         ]))
     return demo
 

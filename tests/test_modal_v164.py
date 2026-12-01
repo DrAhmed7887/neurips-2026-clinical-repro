@@ -632,3 +632,20 @@ def test_force_rerun_preserves_completed_prev_on_failure(tmp_path):
         artifacts_root=tmp_path, cwd=str(tmp_path), include_pip_freeze=False)
     assert second["returncode"] == 0
     assert (run_dir / "COMPLETED").exists() and not (run_dir / "COMPLETED.prev").exists()
+
+
+def test_remote_environment_metadata_casts_torch_version_to_plain_str(monkeypatch):
+    class TorchVersion(str):
+        pass
+
+    class FakeCuda:
+        cuda = TorchVersion("13.0")
+
+    class FakeTorch:
+        __version__ = TorchVersion("2.14.0+cu130")
+        version = FakeCuda()
+
+    monkeypatch.setitem(sys.modules, "torch", FakeTorch())
+    meta = mc.remote_environment_metadata("cmd", {}, "2026-11-30T00:00:00Z", include_pip_freeze=False)
+    assert type(meta["torch"]) is str and meta["torch"] == "2.14.0+cu130"
+    assert type(meta["cuda_runtime"]) is str and meta["cuda_runtime"] == "13.0"

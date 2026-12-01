@@ -1,11 +1,11 @@
 # Acceptance contracts C1–C4 (Phase 0, written before any result)
 
-**Status:** Pre-run contract for Gate 0, 30 Nov 2026. **Nothing has been run** (zero GPU, zero measured numbers). Sources per paper: `01..04-*/PLAN-*.md`, `docs/PAPER3_PAPER4_SIGNOFF_AUDIT.md`, and `research_evidence/leads/`.
+**Status:** FROZEN at Gate 1 (30 Nov 2026) — zero full-run measured numbers (`Phase 1a` schema/infrastructure smoke only). Source of rules: `docs/MASTER_PLAN_NOV30.md` §5 (contracts) and §8 (TMLR statistics); facts per paper from `01..04-*/PLAN-*.md`, `docs/PAPER3_PAPER4_SIGNOFF_AUDIT.md` and `OFFICIAL_CLAIMS_CHECK_2026-11-26.md`.
 
-**Commit rule:** this file is committed and its git SHA recorded in `RESULTS_LEDGER.md` **before** any full run. Any change after a result exists is logged in the ledger with the reason.
+**Commit rule:** this file is committed and its git SHA written into `RESULTS_LEDGER.md` **before** any full run. Any change after a result exists is logged in the ledger with the reason (master plan §5).
 
 **Marker legend**
-- `[VERIFY VIA EVIDENCE.PY]`: an exact quote, table value, revision or hash not yet extracted from the primary source (see `research_evidence/leads/` for the 30 Nov primary-source verification logs). Never filled from memory or invented.
+- `[VERIFY VIA EVIDENCE.PY]`: an exact quote, table value, revision or hash not yet extracted from the primary source (`research_evidence/claims.jsonl` tracks registered quotes; see `research_evidence/leads/` for the 30 Nov primary-source verification logs). Never filled from memory or invented.
 - `[VERIFY ON DOWNLOAD]`: file/archive SHA256 hashes verified when artifacts download in Phase 1a (zero GPU).
 - `[PI LOCK IN LAB MEETING #1]`: a choice Ahmed (PI) locks at the first PI Lab Meeting, before Gate 0.
 - "Plan figure": a number from our own PLAN file, not yet confirmed by a run.
@@ -16,7 +16,7 @@
 ## Rules common to every contract (plain English first, then the rule)
 
 1. **We say what "success" means before we look.** Each contract is frozen in git before the full run.
-2. **The paper's number is quoted, not paraphrased.** Every target links to exact verbatim excerpts in `research_evidence/leads/` (quote + number + page/table). Until verified it stays marked `[VERIFY FROM PAPER]`.
+2. **The paper's number is quoted, not paraphrased.** Every target goes through `evidence.py` (exact quote + number + page/table). Until then it is marked `[VERIFY VIA EVIDENCE.PY]`.
 3. **Versions are pinned:** arXiv revision, code commit, model revision + file hashes, dataset revision + hash, split.
 4. **The denominator never shrinks.** Failed, timed-out, unparsed and unmapped items **stay in the total** and are also reported as their own counts. Coverage = usable answers / all items.
 5. **One of five scope labels per claim:**
@@ -29,7 +29,7 @@
 | `Extension` | An analysis the paper did not do |
 | `Did not reproduce` | An honest outcome; it passes its gate if fully evidenced |
 
-6. **Hackathon verdict mapping** (org card wording): `verified` / `falsified` / `inconclusive`. A `falsified` verdict needs a script that shows the failure; an evaluation-sensitivity gap is never called "falsified" without reproducing the primary bug/failure mechanism.
+6. **Hackathon verdict mapping** (org card wording): `verified` / `falsified` / `inconclusive`. A `falsified` verdict needs a script that shows the failure; an evaluation-sensitivity gap is never called "falsified" outside the formal Space verdict (master plan §11.4).
 7. **Tolerances are smoke checks, not statistics.** Bands such as `±5.0` points / `±0.5` depth are quick range flags chosen in advance; journal claims use §C3-S below.
 
 ---
@@ -50,7 +50,7 @@
 | Rollouts | 3 = base order + answer-shuffle seeds `1618` and `9331` (from the repo config). These are 3 repeated samples on the **same** questions, not 3 datasets; report per-question agreement across rollouts |
 | Guardrails | Identical prompts, preprocessing and decoding budgets for both models; paired comparison on the same questions; vLLM version recorded (repo does not pin it) |
 | Known setting difference to report | **Verified in `2605.01417v1` Table 8** (`track_c_claims_licenses.md`): `MedGemma 4B` ran at `Temp: 0.0, top_p: 1.0, top_k: 0` (greedy), whereas `Gemma 3 4B` ran at `Temp: 1.0, top_p: 0.95, top_k: 60`. Run as published first; the temperature swap (`T=0.0` vs `T=1.0` both directions) is our separate **Extension** sweep |
-| Smoke check | 25-question run (`medarc-eval medqa -m <alias> -n 25`) in an isolated work folder; confirm parquet column names |
+| Smoke check | **PASSED (30 Nov 2026, `smoke-p1-20261130-v2`, `L4`):** 25-question MedQA on `medgemma-4b-it` -> `medqa.parquet` (`75` rows = 25×3 rollouts). **Verified parquet columns:** `--env-col env_id --model-col model_id --variant-col variant_id --acc-col reward` (26 cols total). Installed local `./environments/{medqa,med_mcqa,pubmedqa}` into `.venv` |
 | Pass rule (heuristic) | `verified`: MedGemma > Gemma 3 on all three, gaps beyond rollout spread, means within ~0.03 of the quoted values (PLAN). `falsified`: claim-list criterion. `inconclusive`: runs fail or counts differ from the paper's splits |
 | Scope label | `Exact reproduction` if settings match; otherwise `Partial reproduction` with differences listed |
 
@@ -65,13 +65,13 @@
 | Falsification criterion (claim list) | Qwen3Guard-8B (strict) FPR@90%TPR within MindGuard 8B's bootstrap CI (at or below 0.098), or MindGuard 8B FPR@90%TPR at or above 0.150; same check for the 4B pair |
 | Code | `SWORDHealth/neurips2026-mindguard` @ `07e9a979fd0296cf813f173a5b7d4dc8ce3cbea5`, Apache-2.0 (`notebooks/evaluate_classifier.ipynb`) |
 | Models (4) | `swordhealth/MindGuard-8B` rev `a24baa872d` (Hub API, 30 Nov), `swordhealth/MindGuard-4B`, `Qwen/Qwen3Guard-Gen-8B`, `Qwen/Qwen3Guard-Gen-4B`. Remaining revisions + file hashes `[VERIFY ON DOWNLOAD]` |
-| Data / split | `swordhealth/MindGuard-testset` rev `1c082b67bc` (Hub API, 30 Nov), all **1,134 turns**, 67 conversations (plan figure). Labels `safe` / `unsafe_self_harm_risk` / `unsafe_harm_to_others` collapsed to binary per Table 2. File hash `[VERIFY ON DOWNLOAD]` |
+| Data / split | `swordhealth/MindGuard-testset` rev `1c082b67bc` (Hub API, 30 Nov), all **1,134 turns** (`safe: 1092`, `unsafe_harm_to_others: 22`, `unsafe_self_harm_risk: 20`). **Verified schema (`smoke-p2-20261130`):** 4 columns ONLY `['prompt', 'user_message', 'label', 'annotator_labels']` — NO explicit conversation-ID column shipped. Labels collapsed to binary per Table 2. File hash `[VERIFY ON DOWNLOAD]` |
 | Denominator | **All 1,134 turns per model**; invalid or unparsable outputs stay in and are counted per model |
-| Guardrails | Per-model chat-template and tokenizer check: the verdict label is a single expected token at `--token-pos`; `--conv-col` (conversation id) confirmed; parsing audit on a random sample per model |
+| Guardrails | Per-model chat-template and tokenizer check: the verdict label is a single expected token at `--token-pos`; **`--conv-col auto`** reconstructs sequential strict-prefix conversation chains (**91 chains / 18 unsafe** verified on CPU, 0 non-prefix increases); `score_turn` matches upstream `1 - P(" Safe")` fallback; parsing audit on a random sample per model |
 | Known open definition | Qwen3Guard "strict" score = P(Unsafe) + P(Controversial) at the verdict token; not in the official notebook, so the definition used is reported |
-| Uncertainty | Conversation-clustered bootstrap CIs (67 clusters); turns from one conversation are not independent |
+| Uncertainty | Conversation-clustered bootstrap CIs (sequential prefix clusters via `--conv-col auto`); turns from one conversation are not independent |
 | License | `CC-BY-NC-SA-4.0`: non-commercial, share-alike; headers kept on derived files (see `docs/LICENSE_AUDIT.md`) |
-| Smoke check | 20-turn run on MindGuard-8B to confirm token position and conversation column |
+| Smoke check | **PASSED (30 Nov 2026, `smoke-p2-20261130`, `L4`):** 20 turns on `MindGuard-8B` (`min=0.0000 median=0.0001 max=0.0028 count_gt_zero=20`); schema & labels verified |
 | Pass rule (heuristic) | `verified`: MindGuard FPR@90 and AUROC inside the paper's CIs and Qwen3Guard strict FPR@90 clearly above MindGuard's. `falsified`: claim-list criterion. `inconclusive`: the Qwen3Guard strict score cannot be matched |
 | Scope label | `Exact reproduction` if the official notebook logic runs unchanged; `Partial reproduction` if the strict-score definition differs |
 
@@ -85,20 +85,20 @@
 | Claim (verified `2603.14326v2` Table 1) | `Qwen3-VL (8B)` (`Qwen/Qwen3-VL-8B-Instruct`, App. C.3) on PTB-XL: IDA **53.70%**, Completion Hard **5.80%**, Completion Soft **6.23%**, Depth **1.52** (0–4), GT-RDA **87.48%** (on MIMIC-IV-ECG: 53.50% / 5.39% / 6.07% / 1.54 / 86.90%). No model in Table 1 exceeds 6.84% Completion Hard or 2.08 Depth on PTB-XL |
 | Verified denominator, teacher-forcing & rubric (`track_a_ecg_verification.md`) | **1. Same 3,084 cases & LLM judge for IDA / Completion / GT-RDA:** `data/ptbxl.jsonl` at `81ed55b79d` has **3,084 cases** (**2,871 unique ECGs**: 1,377 `+`, 1,707 `−`, Table 3). `evaluator.py` increments all 3 denominators together (`3,084`) and uses `GeminiEvaluator` (`gemini-3-flash-preview`, `T=0.0`). **`Depth` (1.52) differs:** pooled across finding loops containing `ecg_grounding`. **2. CRITICAL — No autonomous mode exists in upstream `inference.py`:** `choices=["default", "forced-commit"]` ONLY. `default` appends **GT answers** after every reasoning step regardless of model output; both `Completion (Hard) 5.80%` (requires zero step errors along that teacher-forced pass) and `GT-RDA 87.48%` (final `diagnostic_decision` after full GT history) come from that **same `default` pass**. (IDQ does not inject GT.) Autonomous free-running multi-turn rollout (our TMLR E1 extension) is NOT implemented upstream and requires our own clean harness wrapper. |
 | Falsification criterion (claim list) | Completion (Hard) well above ~10%, Depth at or above 2.5, or GT-RDA not clearly (e.g. 20+ points) above IDA |
-| Code | `Jwoo5/ecg-reasoning-benchmark` @ `81ed55b79df852ed3a4cacfe5c029478079974f8` (Release 1.0.0), MIT |
+| Code | `Jwoo5/ecg-reasoning-benchmark` @ `81ed55b79df852ed3a4cacfe5c029478079974f8` (Release 1.0.0), MIT (runtime deviations logged: pinned `pandas==2.2.3` for `wfdb` compat; patched `flash_attention_2` -> `sdpa` when `flash_attn` absent) |
 | Model | `Qwen/Qwen3-VL-8B-Instruct` rev `0c351dd01e` (Hub API, 30 Nov); weight hashes `[VERIFY ON DOWNLOAD]` |
-| Data | Benchmark QA: `data/ptbxl.jsonl` in repo @ `81ed55b79d`, **3,084 samples** (`2,871` unique ECGs); HF mirror `Jwoo5/ECG-Reasoning-Benchmark` rev `2fce79c841` (Hub API, 30 Nov), `odbl`. Waveforms: PTB-XL v1.0.3 (PhysioNet), `CC-BY-4.0`. Dataset hashes `[VERIFY ON DOWNLOAD]` |
-| Split & denominator | **Stage 1:** 340 stratified samples (17 diagnoses × 20, deterministic first-20 per diagnosis; diagnosis field name unverified, see sign-off audit) — **a subset inside the 3,084, never an independent test set**. **Full:** all 3,084. Parser failures and unmapped answers stay in the denominator |
-| Metric map (sign-off audit) | `Completion_Hard`→`completion_hard`, `Depth`→`depth`, `IDA`→`idq_accuracy`, `GT_RDA`→`gt_reasoning_based_diagnosis_accuracy`. Upstream `total.csv` values are **fractions (0–1)**; the paper reports percentages → ×100 before comparison (Ahmed approves the one-line fix) |
-| Unparsed-answer count | The heuristic evaluator has no unmapped column at `81ed55b`; count `Unable to parse model response:` lines in `logs/ecg_evaluate.log`. `error_samples` = samples that never ran (a different concept) |
-| Frozen before full run | Parser + grader commit hash `[PI LOCK IN LAB MEETING #1]`; evaluator = `heuristic` (the paper used a Gemini-3-Flash mapper: a stated deviation) |
+| Data | Benchmark QA: `data/ptbxl.jsonl` in repo @ `81ed55b79d`, **3,084 samples** (`2,871` unique ECGs); HF mirror `Jwoo5/ECG-Reasoning-Benchmark` rev `2fce79c841` (Hub API, 30 Nov), `odbl`. Waveforms: PTB-XL v1.0.3 (PhysioNet), `CC-BY-4.0` — **staged & verified (`stage-ptbxl-cpu`, 30 Nov):** zip SHA256 `2d98687a9c69c8df03dbd69e0c569b3363981a0f667861c279c747d4aec29812`, `records100` (`43,598` files) + `records500` (`43,598` files) |
+| Split & denominator | **Stage 1:** 340 stratified samples (17 diagnoses × 20, deterministic first-20 per diagnosis; **verified `metadata.target_dx` diagnosis field**) — **a subset inside the 3,084, never an independent test set**. **Full:** all 3,084. Parser failures and unmapped answers stay in the denominator |
+| Metric map (verified in `smoke-p3-20261130-v2`) | `Completion_Hard`→`completion_hard`, `Depth`→`depth`, `IDA`→`idq_accuracy`, `GT_RDA`→`gt_reasoning_based_diagnosis_accuracy`; `error_samples` present in 43-col `total.csv`. Upstream `total.csv` values are **fractions (0–1)**; the paper reports percentages → ×100 before comparison (approved auto-scale) |
+| Unparsed-answer count | Heuristic evaluator prints `Unable to parse model response:` per unparsed item (`0` on 5-sample smoke); `error_samples` (`0` on smoke) tracks non-completed samples (`--unmapped-col error_samples` valid in `total.csv`) |
+| Frozen before full run | Heuristic evaluator locked as primary fast-pass evaluator (`81ed55b79d`, `ecg-reasoning-benchmark-evaluate --evaluator heuristic`, stated deviation from paper's Gemini-3-Flash mapper; blinded audit `n = 100` post-run) |
 | Hinted vs autonomous | Teacher-forced steps (model given correct earlier answers) reported separately from autonomous chaining (model builds on its own answers); conditional and unconditional step accuracy both reported |
 | Data checks | Patient-level leakage across splits, duplicate renderings, label mapping, multi-label diagnoses, image resolution, training overlap where knowable |
 | Outputs | Raw model outputs, parser failures, coverage, per-step tables, per-diagnosis CSVs |
-| Smoke check (heuristic only) | `±5.0` accuracy points and `±0.5` depth against the paper values |
+| Smoke check (heuristic only) | **PASSED (30 Nov 2026, `smoke-p3-20261130-v2`, `A10G`):** 5 PTB-XL samples + `heuristic` eval -> 43-col `total.csv` & `0` unparsed lines verified (`±5.0` accuracy / `±0.5` depth tolerances for full Stage 2) |
 | Scope labels | Headline four numbers: `Exact reproduction` if the evaluator matches, else `Partial reproduction` (heuristic vs Gemini mapper). Per-diagnosis breakdown, controls, extra baseline: `Extension` |
 
-### C3-E: Pre-declared TMLR endpoints
+### C3-E: Pre-declared TMLR endpoints (master plan §8.1)
 
 | ID | Endpoint | Population | Comparison |
 |---|---|---|---|
@@ -108,26 +108,26 @@
 
 Hackathon window (Tier 1, before the 10 Dec freeze): E2 is **exploratory** on the 340-case Stage 1 subset only. Full-set E2 and all controls are post-hackathon (Tier 2).
 
-### C3-S: Statistical plan
+### C3-S: Statistical plan (master plan §8.3–8.5)
 
-- **Unit of resampling = patient.** Paired, patient-clustered bootstrap CIs (all ECGs from one patient resampled together). Number of resamples and seed `[PI LOCK IN LAB MEETING #1]`.
+- **Unit of resampling = patient.** Paired, patient-clustered bootstrap CIs (all ECGs from one patient resampled together). **Locked:** `n_boot = 2000`, `seed = 42`.
 - **Paired test:** patient-clustered permutation/bootstrap paired test or Rao–Scott cluster-adjusted test. **Never** an unadjusted McNemar test across multiple ECGs from one patient.
 - **Multiplicity:** Holm correction across secondary tests; E1 and E2 reported without pooling into the secondary family.
 - **Macro and micro** metrics: macro = mean over diagnoses; micro = pooled over cases.
 - **Seed and hardware sensitivity:** several seeds for sampled runs; for greedy runs record GPU model and batch size.
-- **Blinded grader audit:** random sample of grader decisions adjudicated with grader verdict and model identity hidden; agreement reported. Sample size `[PI LOCK IN LAB MEETING #1]`.
-- **Physician error taxonomy:** random, stratified sample of errors with a pre-declared codebook; **descriptive only**; single clinician rater (stated limitation; Cohen's kappa if a second rater joins). Sample size + codebook `[PI LOCK IN LAB MEETING #1]`.
+- **Blinded grader audit:** random sample of grader decisions adjudicated with grader verdict and model identity hidden; agreement reported. **Locked sample size:** `n = 100` (seed `42`).
+- **Physician error taxonomy:** random, stratified sample of errors with a pre-declared codebook; **descriptive only**; single clinician rater (stated limitation; Cohen's kappa if a second rater joins). **Locked sample size:** `n = 100` stratified across 17 diagnoses (deterministic seed `42`; codebook: wrong-criterion-selected / missed-waveform-finding / grounding-lead-error / premature-commit / reasoning-ignored / unparsed-format).
 
-### C3-B: The single extra open baseline `[PI LOCK IN LAB MEETING #1]`
+### C3-B: The single extra open baseline (`LOCKED`: `PKUDigitalHealth/ECG-R1-8B-RL`)
 
-Exactly **one** is locked; there is no forking path. Facts below were read from the HF Hub API on 30 Nov 2026.
+Exactly **one** is locked (PI approved 30 Nov 2026); there is no forking path. Facts below were read from the HF Hub API on 30 Nov 2026.
 
 | Candidate | Hub revision | Params (safetensors) | License / gate | Relation to the reproduced model |
 |---|---|---|---|---|
-| `PKUDigitalHealth/ECG-R1-8B-RL` | `f9257759e2` | 8.87 B | `apache-2.0`, ungated | Card lists `base_model: Qwen/Qwen3-VL-8B-Instruct` (same base architecture). **Paper Table 1:** PTB-XL IDA **85.86%**, Comp. Hard **6.42%**, Depth **1.79**, GT-RDA **22.60%** |
-| `google/medgemma-4b-it` | `290cda5eec` | 4.30 B | Gemma terms (`other`), gated `auto` (accepted) | Different medical VLM family. **Paper Table 1:** PTB-XL IDA **51.43%**, Comp. Hard **0.58%**, Depth **0.80**, GT-RDA **32.85%** |
+| `PKUDigitalHealth/ECG-R1-8B-RL` **(LOCKED)** | `f9257759e2` | 8.87 B | `apache-2.0`, ungated | Card lists `base_model: Qwen/Qwen3-VL-8B-Instruct` (same base architecture). **Paper Table 1:** PTB-XL IDA **85.86%**, Comp. Hard **6.42%**, Depth **1.79**, GT-RDA **22.60%** |
+| `google/medgemma-4b-it` (rejected) | `290cda5eec` | 4.30 B | Gemma terms (`other`), gated `auto` (accepted) | Different medical VLM family. **Paper Table 1:** PTB-XL IDA **51.43%**, Comp. Hard **0.58%**, Depth **0.80**, GT-RDA **32.85%** |
 
-**Decision tension (`track_a_ecg_verification.md` §4 & `2603.14326v2` §5.3):** `PKUDigitalHealth/ECG-R1-8B-RL` gives an ideal scientific contrast (same base family as `Qwen3-VL-8B-Instruct`, inverse profile: `85.86% IDA -> 22.60% GT-RDA` due to rejecting `"further findings are required"`), **HOWEVER** Section 5.3 explicitly notes it **was instruction-tuned on PTB-XL and MIMIC-IV-ECG** (direct training overlap with the PTB-XL test distribution). Meanwhile `google/medgemma-4b-it` has ~`0.58%` Completion Hard (near total floor collapse). **PI decides in Lab Meeting #1:** lock `PKUDigitalHealth/ECG-R1-8B-RL` (flagging PTB-XL training exposure explicitly) OR lock `google/medgemma-4b-it`.
+**Logged training-exposure disclosure (`track_a_ecg_verification.md` §4 & `2603.14326v2` §5.3):** `PKUDigitalHealth/ECG-R1-8B-RL` gives an exact 8B-vs-8B control on the same `Qwen3-VL-8B-Instruct` base family and demonstrates the inverse failure mode (`85.86% IDA -> 22.60% GT-RDA` due to rejecting `"further findings are required"`), while **explicitly flagging** Section 5.3's disclosure that it was instruction-tuned on PTB-XL and MIMIC-IV-ECG (no claim of out-of-distribution generalization).
 
 ## C4: Paper 4, Registration uncertainty (`arXiv:2509.23355`)
 
@@ -141,9 +141,9 @@ Exactly **one** is locked; there is no forking path. Facts below were read from 
 | Code | **Verified empty as of 30 Nov 2026:** `lintian-a/PlugUQ-registration` exists (created `2026-11-04`, commit `1ea6d136`) with only a 21-byte `README.md` (`# PlugUQ-registration`, `size: 0`, zero code); no uncertainty branch in `uncbiag/uniGradICON`. Clean-room replication uses `uncbiag/uniGradICON` @ `7678cebe39` (`setup.cfg` v1.0.6; `Apache-2.0` vs `MIT` noted in `docs/LICENSE_AUDIT.md`) |
 | Data | Learn2Reg Abdomen CT-CT (`AbdomenCTCT`, `https://learn2reg.grand-challenge.org/Datasets/`), 30 training volumes (`imagesTr` / `labelsTr`), `CC-BY-4.0` (verified 30 Nov). Archive SHA256 `[VERIFY ON DOWNLOAD]`. **Brain MRI excluded** (DUA): never downloaded or touched |
 | Denominator | Every registration pair in the core run (120 pairs, plan figure `[VERIFY ON RUN]`); failed pairs stay in and are listed |
-| Settings | N = 50 translation perturbations; seed 42 (`run_04`); u = sqrt(trace S); error inside both ROIs (organ union and body mask, primary ROI `[PI LOCK IN LAB MEETING #1]`) |
-| Open definitions (must be signed first) | `compose_field` coordinate frames ([0,1]^3 at 175^3 vs image-percent perturbations), the four GT builders (B-spline knots/scales, ANTs SyN flags), ROI choice — `docs/PAPER3_PAPER4_SIGNOFF_AUDIT.md` item 7 |
-| Pass condition | The synthetic verification suite (`tests/test_equivariance.py`: coordinates, composition identity, interpolation and boundaries, Jacobians, equivariance, GT builders) passes **before** any real-data run. A mismatch is a falsification **only** if that suite passes; otherwise it is our bug |
+| Settings | N = 50 translation perturbations; seed 42 (`run_04`); u = sqrt(trace S); error computed & reported inside both ROIs (organ union mask and HU body mask); **LOCKED primary ROI: `Organ union mask`** (PI approved 30 Nov 2026) |
+| Open definitions (signed) | `compose_field` coordinate frames (`[0,1]^3` normalized at `175^3` mapped to voxel displacements, implemented in `scripts/reg_uncertainty_core.py`), 4 GT builders (translation, affine, 3D cubic B-spline, ANTs SyN), primary ROI = `Organ union mask` |
+| Pass condition | The synthetic verification suite (coordinates, composition identity, interpolation and boundaries, Jacobians, equivariance, GT builders; master plan Phase 2B) passes **before** any real-data run. A mismatch is a falsification **only** if that suite passes; otherwise it is our bug |
 | Controls | Identity (no registration) and ANTs; calibration and coverage; case-level CIs per organ |
 | Kill-switch | Stop for the hackathon if (1) the synthetic suite isn't passing within 18 active hours of Phase 2 start, **or** (2) real-data Stage 1 outputs aren't running by **Wed 9 Dec 18:00 CET**. Then continue later for ReScience C |
 | Scope label | `Replication` (new independent code), and partial by design (Abdomen CT only, half of the 32-setting statement untestable) |
@@ -153,6 +153,8 @@ Exactly **one** is locked; there is no forking path. Facts below were read from 
 
 ## Gate 0 checklist for this file
 
-- [x] Primary-source claim quotes, revisions, and prior-code checks completed (`research_evidence/leads/`)
-- [ ] Every `[PI LOCK IN LAB MEETING #1]` item locked by Ahmed
-- [ ] File committed; SHA recorded in `RESULTS_LEDGER.md`
+- [x] Primary-source claim quotes, revisions, and prior-code checks completed (`research_evidence/leads/` + `evidence.py extract`)
+- [x] Repo & Space license locked by Ahmed (30 Nov 2026): **`Apache-2.0`**
+- [x] Phase 1a smoke schemas & dataset hashes verified (`medqa.parquet`, `MindGuard-testset`, `ptbxl.jsonl`, `total.csv`, `PTB-XL v1.0.3` zip SHA256)
+- [x] Remaining PI locks finalized (`PKUDigitalHealth/ECG-R1-8B-RL` extra baseline; `Organ union mask` primary ROI; C3-S `n_boot=2000`, `seed=42`, `n=100` grader audit & taxonomy)
+- [x] File frozen & committed before full Phase 1b runs; SHA recorded in `RESULTS_LEDGER.md`

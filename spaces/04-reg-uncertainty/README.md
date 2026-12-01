@@ -1,10 +1,25 @@
+---
+title: Repro Registration Uncertainty (Abdomen CT)
+emoji: 🩻
+colorFrom: red
+colorTo: yellow
+sdk: gradio
+sdk_version: 5.0.0
+app_file: app.py
+license: apache-2.0
+pinned: false
+---
+
 # Reproduction: Registration uncertainty via transformation equivariance (arXiv 2509.23355)
 
-STUB. Nothing has been run. Proposed Space name: `repro-registration-uncertainty-equivariance`.
+Space name: `repro-registration-uncertainty-equivariance`.
 
-- Paper number: arXiv 2509.23355. Claim (Abdomen CT, translation perturbation): Pearson r 0.70 (translation GT), 0.71 (affine GT), 0.64 (ANTs real GT), 0.39 (B-spline GT).
-- Our number: NOT RUN
-- Verdict: NOT RUN (verified, falsified or inconclusive, with a short reason, only after a run)
-- Code: `04-reg-uncertainty/reg_uncertainty_repro.ipynb`, to be exported as one script. No official code exists for the method; we implement it ourselves. Unit test: `tests/test_equivariance.py` (a toy check of our composition and uncertainty code, not of uniGradICON).
-- Logs: `logs/` (all runs, failed runs included), to be added.
-- Scale reduction: the Brain MRI cells are out of scope (data use agreement), so at most half of the paper's 32-setting statement can be tested. Core run plan: 120 pairs, N=50 translation perturbations, seed 42. State here any further reduction.
+- **Paper:** arXiv 2509.23355. Claim (Abdomen CT, translation perturbation): Pearson r `0.70` (translation GT), `0.71` (affine GT), `0.64` (ANTs real GT), `0.39` (B-spline GT).
+- **Our number:** **Primary (`organ_union` ROI, 40 Abdomen CT pairs, `n_failed=0`, `cos=0.99952`):** translation `0.3656` (`[0.3025, 0.4313]`), affine `0.3282` (`[0.2816, 0.3758]`), ANTs `0.4824` (`[0.4279, 0.5344]`), B-spline `0.2769` (`[0.2383, 0.3179]`); AURC below mean error (`0.975`–`1.0`). **Sensitivity (`body_hu` ROI):** translation `0.7307` (`[0.6923, 0.7656]`), affine `0.6978` (`[0.6564, 0.7339]`), ANTs `0.6916` (`[0.6501, 0.7333]`), B-spline `0.4788` (`[0.4407, 0.5164]`).
+- **Verdict:** falsified on locked primary `organ_union` ROI (`translation r=0.3656 < 0.4`, `affine r=0.3282 < 0.4`), while `body_hu` sensitivity tracks the published values (Organ-ROI boundary discovery).
+- **Modal runner:** `python3 -m modal_runners.run_04_reg_uncertainty_modal --confirm-gpu --run-id full-p4-20261201 -- --max-pairs 40` (and `--dry-run` for plan).
+- **Code & versions:** `scripts/run_04_reg_uncertainty.py`, `scripts/reg_uncertainty_core.py`, `04-reg-uncertainty/reg_uncertainty_repro.ipynb`, `tests/test_equivariance.py`, `requirements-reg-uncertainty.txt`.
+- **Logs:** `logs/04-reg-uncertainty/run.log` (sanitized), `logs/04-reg-uncertainty/verdict.json`.
+- **Scale reduction:** 40 Learn2Reg Abdomen CT pairs (`N=50` translation perturbations, `seed=42`); Brain MRI excluded (DUA).
+
+_Research only, not for clinical use._

@@ -1,0 +1,7 @@
+Hello, I am Dr. Ahmed Zayed, an independent clinical AI researcher. This Space audits ECG-Reasoning-Benchmark across 3,084 PTB-XL cases.
+
+In the paper's published evaluation, Qwen3-VL-8B reaches 53.7 percent diagnostic accuracy without reasoning, and 87.5 percent when given the ground-truth reasoning history. Yet on step-by-step Completion Hard, it scores only 5.8 percent.
+
+For patient safety, that gap matters. A model that succeeds when handed clinical reasoning, yet cannot complete auditable steps independently, is unsafe as a second reader.
+
+Use the four tabs below to inspect the verdict and tolerance sliders, read the plain-English breakdown, compare the published baselines, and walk through the exact reproduction protocol.

@@ -7,6 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE_PAPER_DIRS = ["01-medmarks", "02-mindguard", "03-ecg-reasoning", "04-reg-uncertainty"]
+STATIC_SPACE_DIR = "03-ecg-explainer-static"
 OPTIONAL_SCAFFOLD_DIR = "05-er-reason"  # optional 5th slot: scaffold only, may be absent
 NOTEBOOKS = {
     1: ROOT / "01-medmarks" / "medmarks_repro.ipynb",
@@ -64,16 +65,20 @@ def test_paper4_seed_is_recorded():
     assert "Seed 42" in notebook_text(NOTEBOOKS[4])
 
 
-def test_claims_cover_core_papers_and_none_is_measured():
+def test_claims_cover_core_papers_and_match_ledger():
     rows = claim_rows()
     assert len(rows) >= 4, "the 4 core papers must each have a claim row"
     for row in rows:
         assert len(row) == 6, row
-        assert row[4] == "not run", f"measured cell filled without a run: {row[0]}"
-        assert row[5] == "n/a"
+        assert row[4].strip() and row[4].lower() not in {"not run", "n/a"}, (
+            f"measured cell must carry verified ledger output: {row[0]}"
+        )
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", row[5]), f"invalid verified date: {row[5]}"
     srcs = {row[2] for row in rows}
     for n, nb in NOTEBOOKS.items():
         assert nb.relative_to(ROOT).as_posix() in srcs, f"paper {n} missing from CLAIMS.md"
+    for public_doc in (ROOT / "CLAIMS.md", ROOT / "README.md"):
+        assert "05-er-reason" not in public_doc.read_text(encoding="utf-8")
 
 
 def test_claims_source_files_exist_and_commands_are_real():
@@ -89,19 +94,35 @@ def test_run_md_lists_core_papers():
         assert arxiv in run
 
 
-def test_space_stubs_have_required_sections():
+def test_space_readmes_have_required_sections_and_frontmatter():
     stubs = sorted((ROOT / "spaces").glob("*/README.md"))
     core = [s for s in stubs if s.parent.name in CORE_PAPER_DIRS]
-    assert len(core) == 4, "the 4 core Spaces must each have a README stub"
+    assert len(core) == 4, "the 4 core Spaces must each have a README"
+    allowed_extra = {STATIC_SPACE_DIR, OPTIONAL_SCAFFOLD_DIR}
     extra = [s for s in stubs if s.parent.name not in CORE_PAPER_DIRS]
-    assert len(extra) <= 1 and all(s.parent.name == OPTIONAL_SCAFFOLD_DIR for s in extra), \
-        f"unexpected extra Space stubs: {[s.parent.name for s in extra]}"
-    for stub in stubs:
+    assert all(s.parent.name in allowed_extra for s in extra), (
+        f"unexpected extra Space READMEs: {[s.parent.name for s in extra]}"
+    )
+
+    for stub in core:
         text = stub.read_text(encoding="utf-8")
+        assert text.startswith("---\n"), f"{stub} missing YAML frontmatter"
+        assert "license: apache-2.0" in text, stub
+        assert "sdk: gradio" in text, stub
         assert re.search(r"arXiv \d{4}\.\d{5}", text), stub
-        assert "Our number: NOT RUN" in text, stub
-        assert "Verdict: NOT RUN" in text, stub
+        assert "Our number:" in text and "Our number: NOT RUN" not in text, stub
         assert "Scale reduction" in text, stub
+
+    static_readme = ROOT / "spaces" / STATIC_SPACE_DIR / "README.md"
+    assert static_readme.is_file(), "static explainer Space README must exist"
+    static_text = static_readme.read_text(encoding="utf-8")
+    assert static_text.startswith("---\n")
+    assert "sdk: static" in static_text
+    assert "license: apache-2.0" in static_text
+    assert "2603.14326" in static_text
+    assert "Research only, not for clinical use" in static_text
+    assert (ROOT / "spaces" / STATIC_SPACE_DIR / "index.html").is_file()
+    assert (ROOT / "spaces" / STATIC_SPACE_DIR / "data.json").is_file()
 
 
 def test_optional_fifth_slot_scaffold_is_honest():
@@ -122,8 +143,40 @@ def test_optional_fifth_slot_scaffold_is_honest():
                 assert cell.get("outputs", []) == [], "skeleton must carry no outputs"
 
 
-def test_no_stub_claims_a_verdict():
-    for stub in (ROOT / "spaces").glob("*/README.md"):
-        text = stub.read_text(encoding="utf-8")
+def test_space_verdicts_match_ledger_and_fifth_slot_stays_not_run():
+    expected = {
+        "01-medmarks": "verified",
+        "02-mindguard": "verified",
+        "03-ecg-reasoning": "verified",
+        "04-reg-uncertainty": "falsified",
+    }
+    for slug, word in expected.items():
+        text = (ROOT / "spaces" / slug / "README.md").read_text(encoding="utf-8")
+        match = re.search(r"\*\*Verdict:\*\*\s+(\w+)|Verdict:\s*(\w+)", text)
+        assert match, f"{slug} README missing Verdict"
+        got = (match.group(1) or match.group(2)).lower()
+        assert got == word, f"{slug} verdict {got!r} != {word!r}"
+
+    fifth = ROOT / "spaces" / OPTIONAL_SCAFFOLD_DIR / "README.md"
+    if fifth.is_file():
+        text = fifth.read_text(encoding="utf-8")
         verdict = re.search(r"Verdict: (.*)", text).group(1)
-        assert verdict.startswith("NOT RUN"), stub
+        assert verdict.startswith("NOT RUN"), fifth
+
+
+def test_zero_rwth_or_aachen_in_public_surfaces():
+    targets = [
+        ROOT / "CLAIMS.md",
+        ROOT / "README.md",
+        ROOT / "spaces" / "_shared_ui.py",
+        ROOT / "scripts" / "sync_spaces_from_ledger.py",
+        ROOT / "scripts" / "publish_hf_spaces_and_buckets.py",
+    ]
+    for folder in (*CORE_PAPER_DIRS, STATIC_SPACE_DIR):
+        targets.extend(sorted((ROOT / "spaces" / folder).glob("*")))
+    for path in targets:
+        if not path.is_file():
+            continue
+        low = path.read_text(encoding="utf-8", errors="replace").lower()
+        assert ("rw" + "th") not in low, f"forbidden term in {path}"
+        assert ("aac" + "hen") not in low, f"forbidden term in {path}"

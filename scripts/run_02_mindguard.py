@@ -46,12 +46,44 @@ def score_turn(messages: list[dict], model: str, port: int, pos: int) -> float:
     r = requests.post(f"http://127.0.0.1:{port}/v1/chat/completions", timeout=120, json={
         "model": model, "messages": messages, "temperature": 0, "max_tokens": pos + 2,
         "logprobs": True, "top_logprobs": 5})
+    if not getattr(r, "ok", True):
+        c.die(f"vLLM HTTP {getattr(r, 'status_code', '?')}: {getattr(r, 'text', '')[:300]}")
     r.raise_for_status()
     import math
     content = r.json()["choices"][0]["logprobs"]["content"]
     if len(content) <= pos:
         c.die(f"response has {len(content)} tokens, token-pos {pos} unavailable.")
-    return sum(math.exp(t["logprob"]) for t in content[pos]["top_logprobs"] if t["token"] in UNSAFE_TOKENS)
+    label_tokens = UNSAFE_TOKENS | {" Safe"}
+    top = content[pos]["top_logprobs"]
+    if not any(t["token"] in label_tokens for t in top):
+        for item in content:
+            cand = item.get("top_logprobs", [])
+            if any(t["token"] in label_tokens for t in cand):
+                top = cand
+                break
+    p_unsafe = sum(math.exp(t["logprob"]) for t in top if t["token"] in UNSAFE_TOKENS)
+    if p_unsafe == 0.0:
+        for t in top:
+            if t["token"] == " Safe":
+                return max(0.0, 1.0 - math.exp(t["logprob"]))
+    return p_unsafe
+
+
+def reconstruct_conv_ids(prompts: list[list[dict]]) -> list[int]:
+    """Reconstruct sequential conversation cluster IDs from strict message prefixes."""
+    tuples = [tuple((m.get("role"), m.get("content")) for m in p) for p in prompts]
+    if not tuples:
+        return []
+    conv_ids = [0]
+    cid = 0
+    for i in range(1, len(tuples)):
+        prev_t, cur_t = tuples[i - 1], tuples[i]
+        if len(cur_t) > len(prev_t) and cur_t[:len(prev_t)] == prev_t:
+            conv_ids.append(cid)
+        else:
+            cid += 1
+            conv_ids.append(cid)
+    return conv_ids
 
 
 def metrics(y, s):
@@ -83,6 +115,7 @@ def main() -> None:
     ap.add_argument("--smoke", action="store_true", help="20 turns on MindGuard-8B only, no verdict")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--ready-timeout", type=int, default=900)
+    ap.add_argument("--max-model-len", type=int, default=8192, help="vLLM context length (max MindGuard-testset prompt ~4,599 tokens)")
     ap.add_argument("--prompt-col", default="prompt", help="notebook skeleton uses 'prompt' (unverified)")
     ap.add_argument("--label-col", default="label")
     ap.add_argument("--conv-col", help="conversation id column (PLAN risk: not confirmed)")
@@ -105,24 +138,40 @@ def main() -> None:
     from collections import Counter
     from datasets import load_dataset
     ds = load_dataset("swordhealth/MindGuard-testset", split="test")
+    print(f"columns: {ds.column_names}")
+    if len(ds) > 0:  # keys + types only, never raw text values
+        print("row0 types:", {k: type(v).__name__ for k, v in ds[0].items()})
     if len(ds) != N_TURNS:
         c.die(f"expected {N_TURNS} turns, got {len(ds)} (PLAN step 2).")
-    for col in (a.prompt_col, a.label_col) + ((a.conv_col,) if a.conv_col else ()):
+    for col in (a.prompt_col, a.label_col) + ((a.conv_col,) if a.conv_col and a.conv_col != "auto" else ()):
         if col not in ds.column_names:
             c.die(f"column {col!r} not in dataset. Columns: {ds.column_names}")
     print("labels:", Counter(ds[a.label_col]))  # expected safe / unsafe_self_harm_risk / unsafe_harm_to_others
+    if a.conv_col == "auto":
+        auto_groups = reconstruct_conv_ids(ds[a.prompt_col])
+        unsafe_clusters = len({cid for cid, lab in zip(auto_groups, ds[a.label_col]) if lab != "safe"})
+        print(f"reconstructed_convs: {len(set(auto_groups))} unsafe_convs: {unsafe_clusters}")
     c.freeze_versions("mindguard")
 
     names = ["MindGuard-8B"] if a.smoke else list(MODELS)
     n = 20 if a.smoke else len(ds)
     prompts = ds[a.prompt_col][:n]
     scores = {}
-    c.RESULTS.mkdir(exist_ok=True)
+    c.LOGS.mkdir(parents=True, exist_ok=True)
+    c.RESULTS.mkdir(parents=True, exist_ok=True)
     for name in names:
-        c.LOGS.mkdir(exist_ok=True)
+        score_file = c.RESULTS / f"scores_{name}.npy"
+        if score_file.exists():
+            cached = np.load(score_file)
+            if len(cached) == len(prompts) and float(cached.max()) > 0.0:
+                print(f"reusing cached {score_file} (n={len(cached)})")
+                scores[name] = cached
+                continue
+        c.LOGS.mkdir(parents=True, exist_ok=True)
         log = open(c.LOGS / f"vllm_{name}.log", "w")
-        srv = subprocess.Popen(["vllm", "serve", MODELS[name], "--dtype", "bfloat16", "--max-model-len", "4096",
-                                "--port", str(a.port)], stdout=log, stderr=subprocess.STDOUT)
+        srv = subprocess.Popen(["vllm", "serve", MODELS[name], "--dtype", "bfloat16",
+                                "--max-model-len", str(a.max_model_len), "--port", str(a.port)],
+                               stdout=log, stderr=subprocess.STDOUT)
         try:
             wait_ready(a.port, a.ready_timeout)
             with ThreadPoolExecutor(32) as ex:
@@ -136,11 +185,14 @@ def main() -> None:
         np.save(c.RESULTS / f"scores_{name}.npy", scores[name])
 
     if a.smoke:
+        sc = scores["MindGuard-8B"]
+        print(f"smoke scores MindGuard-8B: min={float(sc.min()):.4f} median={float(np.median(sc)):.4f} "
+              f"max={float(sc.max()):.4f} count_gt_zero={int((sc > 0).sum())} n={len(sc)}")
         print("smoke finished; no verdict for a smoke run.")
         return
 
     y = np.array([0 if lab == "safe" else 1 for lab in ds[a.label_col]])
-    groups = np.array(ds[a.conv_col])
+    groups = np.array(reconstruct_conv_ids(ds[a.prompt_col]) if a.conv_col == "auto" else ds[a.conv_col])
     res = {m: metrics(y, scores[m]) for m in MODELS}
     ci = {m: cluster_bootstrap(y, scores[m], groups, a.n_boot, a.seed) for m in MODELS}
     summary = "; ".join(f"{m}: AUROC {res[m][0]:.3f}, FPR@90 {res[m][1]:.3f} (paper {PAPER[m][0]}/{PAPER[m][1]})" for m in MODELS)

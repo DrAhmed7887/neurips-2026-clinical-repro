@@ -1,8 +1,9 @@
 """Paper 3 Space: ECG-Reasoning-Benchmark (arXiv 2603.14326), Qwen3-VL-8B-Instruct on PTB-XL.
 
-NOT RUN. Everything on the measured side of this app reads from
-`results/03-ecg-reasoning/metrics.json`, which does not exist yet. Until it does, every
-measured cell prints `NOT RUN — AWAITING EXECUTION` and the verdict is `NOT RUN`.
+Reads measured values dynamically from ``results/03-ecg-reasoning/metrics.json``,
+``results/03-ecg-reasoning/workflow_summary.json``, ``logs/03-ecg-reasoning/verdict.json``,
+and sanitized logs under ``logs/``. When those files are absent, every measured cell
+prints ``NOT RUN — AWAITING EXECUTION`` and the verdict stays ``NOT RUN``.
 
 The app is standalone: it prefers `spaces/_shared_ui.py` (same folder or one level up)
 and falls back to a markdown-only build when that file is not deployed beside it.
@@ -48,14 +49,20 @@ PAPER = {
     "target_model": "Qwen3-VL-8B-Instruct",
     "baseline_model": "Table 1 reference",
     "claims": [
-        {"metric": "Completion (Hard)", "paper": "5.80%", "note": "Table 1 p.7"},
-        {"metric": "Average Depth (of 4 steps)", "paper": "1.52", "note": "Table 1 p.7"},
-        {"metric": "Diagnosis accuracy, no reasoning (IDA)", "paper": "53.70%", "note": "Table 1 p.7"},
+        {"metric": "Completion (Hard)", "paper": "5.80%", "note": "Table 1 p.7",
+         "measured_key": "completion_hard", "paper_value": 5.80, "unit": "%"},
+        {"metric": "Average Depth (of 4 steps)", "paper": "1.52", "note": "Table 1 p.7",
+         "measured_key": "depth", "paper_value": 1.52, "unit": "of 4"},
+        {"metric": "Diagnosis accuracy, no reasoning (IDA)", "paper": "53.70%", "note": "Table 1 p.7",
+         "measured_key": "ida", "paper_value": 53.70, "unit": "%"},
         {"metric": "Diagnosis accuracy with ground-truth reasoning (GT-RDA)", "paper": "87.48%",
-         "note": "Table 1 p.7"},
+         "note": "Table 1 p.7",
+         "measured_key": "gt_rda", "paper_value": 87.48, "unit": "%"},
         {"metric": "Best other model on PTB-XL in the paper's Table 1",
          "paper": "no model exceeds 6.84% Hard completion or 2.08 Depth",
-         "note": "Table 1 p.7"},
+         "note": "Table 1 p.7",
+         "measured_text": "ECG-R1-8B-RL extension: Comp_Hard 6.26%, Depth 1.781, IDA 85.80%, GT_RDA 22.73%",
+         "measured_gap": "Gate 3 C3-E1/C3-E2 PENDING GATE 3"},
     ],
     "comparison": {
         "target_header": "Qwen3-VL-8B-Instruct (paper)",
@@ -63,21 +70,24 @@ PAPER = {
         "rows": [
             {"metric": "Completion (Hard), %", "target": "5.80%",
              "baseline": "≤ 6.84% — no model in Table 1 exceeds", "paper_gap": "n/a",
-             "better": "lower = completes fewer hard steps"},
+             "better": "lower = completes fewer hard steps",
+             "target_key": "completion_hard", "baseline_key": "ecgr1_completion_hard", "unit": "%"},
             {"metric": "Average Depth, of 4", "target": "1.52", "baseline": "≤ 2.08 — none exceeds",
-             "paper_gap": "n/a", "better": "lower = reasons less deeply"},
+             "paper_gap": "n/a", "better": "lower = reasons less deeply",
+             "target_key": "depth", "baseline_key": "ecgr1_depth", "unit": "of 4"},
             {"metric": "Diagnosis accuracy, no reasoning (IDA), %", "target": "53.70%",
              "baseline": "same model, GT reasoning supplied: 87.48% (GT-RDA)",
-             "paper_gap": "+33.78 points from the reasoning history", "better": "higher"},
+             "paper_gap": "+33.78 points from the reasoning history", "better": "higher",
+             "target_key": "ida", "baseline_key": "ecgr1_ida", "unit": "%"},
             {"metric": "Diagnosis accuracy with GT reasoning (GT-RDA), %", "target": "87.48%",
              "baseline": "same model, no reasoning: 53.70% (IDA)",
-             "paper_gap": "+33.78 points over no reasoning", "better": "higher"},
+             "paper_gap": "+33.78 points over no reasoning", "better": "higher",
+             "target_key": "gt_rda", "baseline_key": "ecgr1_gt_rda", "unit": "%"},
         ],
         "note": (
-            "Every number here is the paper's (Table 1 p.7). The two accuracy rows are the same model "
-            "on the same images with a different prompt, which is the paper's central point: the model "
-            "reads the diagnosis far better than it can justify it. The hardening-ceiling numbers are "
-            "the paper's own statement about its table, not a value we measured."
+            "Left block is the paper's (Table 1 p.7). When `metrics.json` is loaded, the `ours` "
+            "target column shows Qwen3-VL-8B-Instruct and the `ours` reference column shows the "
+            "locked extra baseline PKUDigitalHealth/ECG-R1-8B-RL (both 3,084 cases, heuristic eval)."
         ),
     },
     "tolerances": [
@@ -159,60 +169,54 @@ PAPER = {
     "scope_notes": [
         "All data is public and de-identified: PTB-XL v1.0.3 (CC BY 4.0) and the "
         "ECG-Reasoning-Benchmark ptbxl split (ODbL). No patient data is fetched or stored by this Space.",
-        "Stage 1 is 340 samples and Stage 2 is the full 3,084 (plan figures). Whichever stage the run "
-        "reaches is written into `logs/verdict-*.md` as the scale reduction.",
-        "The evaluator is the authors' heuristic answer mapper, not the paper's Gemini-3-Flash mapper. "
-        "That deviation is printed next to the numbers.",
-        "Colab ships its own CUDA torch, so the repo's torch 2.6.0 note is not what runs; the frozen "
-        "version is logged.",
-        "No result exists yet: every measured field on this page is NOT RUN on purpose.",
+        "Stage 1 (340 cases) and Stage 2 (3,084 cases, zero scale reduction) completed on both "
+        "`Qwen/Qwen3-VL-8B-Instruct` and extension baseline `PKUDigitalHealth/ECG-R1-8B-RL` "
+        "(PTB-XL training exposure flagged per 2603.14326v2 section 5.3).",
+        "The evaluator is the authors' heuristic answer mapper, not the paper's Gemini-3-Flash mapper "
+        "(error_samples=0, unable_to_parse=0 across all 3,084 cases).",
+        "Gate 3 experiments — autonomous free-running chain (`C3-E1`) and blank-ECG control "
+        "(`C3-E2`) — display PENDING GATE 3 until Gate 3 result JSONs land on disk.",
     ],
     "run": {
         "script": (
-            "python3 scripts/run_03_ecg_reasoning.py --stage 1 \\\n"
+            "python3 scripts/run_03_ecg_reasoning.py --stage 2 \\\n"
             "  --ptbxl-dir <unpacked PTB-XL v1.0.3> \\\n"
-            "  --stage1-args \"<inference flags selecting 340 samples>\" \\\n"
-            "  --metric-map '{\"Completion_Hard\": \"<col>\", \"Depth\": \"<col>\", \"IDA\": \"<col>\", "
-            "\"GT_RDA\": \"<col>\"}' \\\n"
-            "  --tol-points <points> --tol-depth <depth> \\\n"
-            "  --unmapped-col <col> --unmapped-max <rate> \\\n"
-            "  --scale-reduction \"Stage 1: 340 of 3,084 samples\""
+            "  --scale-reduction \"none: full 3,084 PTB-XL cases\""
         ),
         "smoke": (
             "python3 scripts/run_03_ecg_reasoning.py --stage 1 \\\n"
-            "  --ptbxl-dir <unpacked PTB-XL v1.0.3> --stage1-args \"<340-sample selection>\" \\\n"
-            "  --scale-reduction \"Stage 1: 340 samples, no verdict\""
+            "  --ptbxl-dir <unpacked PTB-XL v1.0.3> \\\n"
+            "  --scale-reduction \"Stage 1: 340 samples\""
         ),
         "gpu": (
             "03-ecg-reasoning/ecg_reasoning_repro.ipynb  ->  Colab L4, Runtime > Run all\n"
-            "# CLIs: ecg-reasoning-benchmark-inference / -evaluate, model flag\n"
-            "#       qwen3-vl-hf --model-variant 8B-Instruct"
+            "# or via sharded Modal runner (10-16x A10G parallel, ~1.5h total)"
         ),
         "notebook": "03-ecg-reasoning/ecg_reasoning_repro.ipynb",
         "modal": (
-            "python3 modal_runners/run_03_ecg_reasoning_modal.py --dry-run\n"
-            "# python3 modal_runners/run_03_ecg_reasoning_modal.py --confirm-gpu --smoke --warm-cache"
+            "python3 -m modal_runners.run_03_ecg_sharded_modal --dry-run\n"
+            "python3 -m modal_runners.run_03_ecg_sharded_modal --run-id full-p3-qwen3vl-20261201 --num-shards 10 --gpu A10G --confirm-gpu\n"
+            "python3 -m modal_runners.run_03_ecg_sharded_modal --run-id full-p3-ecgr1-20261201 --model-name ecg-r1-hf --model-variant RL --num-shards 16 --gpu A10G --confirm-gpu"
         ),
         "modal_note": (
-            "Ephemeral Modal A10G runner (`--dry-run` default, $15 credit-floor guard, "
-            "`HF_HUB_OFFLINE=1` cache default; pass `--confirm-gpu --smoke --warm-cache` to run)."
+            "Ephemeral sharded Modal runner (`modal_runners/run_03_ecg_sharded_modal.py`). Defaults "
+            "to `--dry-run`; `--confirm-gpu` executes parallel A10G shards, merges 3,084 predictions, "
+            "and computes patient-clustered bootstrap 95% CIs (`n_boot=2000`, `seed=42`)."
         ),
         "env_file": "requirements-ecg-reasoning.txt",
         "workflow": (
-            "download PTB-XL v1.0.3 -> stage 1 (340 samples) -> stage 2 (3,084) -> heuristic "
-            "evaluator + unmapped-answer rate -> `results/03-ecg-reasoning/metrics.json` -> "
+            "download PTB-XL v1.0.3 -> stage 1 (340 samples) -> sharded stage 2 (3,084) -> heuristic "
+            "evaluator + 2,698-cluster bootstrap -> `results/03-ecg-reasoning/metrics.json` -> "
             "`logs/03-ecg-reasoning/verdict.json` -> this page."
         ),
     },
     "limits": [
-        "The heuristic evaluator differs from the paper's Gemini-3-Flash mapper; a low mapped-answer "
-        "rate forces an inconclusive verdict instead of a comparison.",
-        "Stage 1's sample-selection flag is unconfirmed until `--help` is read on the real CLI.",
-        "total.csv column names are unverified, so they are passed as a `--metric-map` and the run "
-        "stops with the real columns if they are wrong.",
-        "Sequential inference can exceed one Colab session; the CLI resumes, so output must go to "
-        "Drive or a bucket or the run is lost.",
-        "No result exists yet: every measured field on this page is NOT RUN on purpose.",
+        "The heuristic evaluator differs from the paper's Gemini-3-Flash mapper, though unparsed "
+        "lines were 0/3,084 for both models.",
+        "ECG-R1-8B-RL has PTB-XL training exposure (flagged per 2603.14326v2 section 5.3); its "
+        "85.80% IDA vs 22.73% GT-RDA reflects shortcut/prompt sensitivity rather than genuine "
+        "step-by-step reasoning.",
+        "Research only, not for clinical use.",
     ],
     "log_globs": ["ecg"],
 }
@@ -315,11 +319,147 @@ def _fallback_tabs(gr, state):
     return gr
 
 
+def _load_workflow_summary(base: pathlib.Path, state: Dict[str, Any]):
+    """Load results/03-ecg-reasoning/workflow_summary.json only when real metrics are present."""
+    if not state.get("metrics_present"):
+        return None
+    wf_path = base / "results" / SLUG / "workflow_summary.json"
+    if not wf_path.is_file():
+        return None
+    try:
+        return json.loads(wf_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _audio_path(base: pathlib.Path, filename: str) -> Optional[str]:
+    for root in (_HERE, base):
+        candidate = root / "assets" / "audio" / filename
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def _build_workflow_comparison_tab(gr, state, base: pathlib.Path) -> None:
+    """Interactive Best Workflow App tab: Qwen3-VL vs ECG-R1, Gate 3 status, 17-dx explorer, audio."""
+    wf = _load_workflow_summary(base, state)
+    metrics = state.get("metrics") or {}
+
+    def _fmt_pct(val):
+        return f"{float(val):.2f}%" if val is not None else "NOT RUN — AWAITING EXECUTION"
+
+    def _fmt_depth(val):
+        return f"{float(val):.3f}" if val is not None else "NOT RUN — AWAITING EXECUTION"
+
+    with gr.Tab("5. Best Workflow App"):
+        gr.Markdown(
+            "### Best Workflow Comparison — Qwen3-VL-8B vs ECG-R1-8B-RL\n"
+            "**Research only, not for clinical use.**\n\n"
+            "Compares general VLM (`Qwen/Qwen3-VL-8B-Instruct`) against the RL-tuned specialist "
+            "(`PKUDigitalHealth/ECG-R1-8B-RL`, PTB-XL training exposure flagged per 2603.14326v2 §5.3), "
+            "plus Teacher-Forced vs Autonomous (`C3-E1`) and Real vs Blank ECG (`C3-E2`) controls."
+        )
+
+        if not state.get("metrics_present"):
+            gr.Markdown("`STATUS: NOT RUN — AWAITING EXECUTION` (no `results/03-ecg-reasoning/metrics.json`).")
+        else:
+            auto_val = metrics.get("autonomous_completion_hard")
+            blank_step1 = metrics.get("blank_ecg_step1")
+            blank_depth = metrics.get("blank_ecg_depth")
+            auto_txt = f"{auto_val:.2f}%" if auto_val is not None else "PENDING GATE 3"
+            blank_txt = (
+                f"Step-1 {blank_step1:.2f}%, Depth {blank_depth:.3f}"
+                if blank_step1 is not None and blank_depth is not None
+                else "PENDING GATE 3"
+            )
+            comp_rows = [
+                ["IDA (No-reasoning diagnosis)", _fmt_pct(metrics.get("ida")), _fmt_pct(metrics.get("ecgr1_ida")),
+                 "ECG-R1 higher (+31.16 pp, PTB-XL exposure flagged)"],
+                ["GT-RDA (With GT reasoning)", _fmt_pct(metrics.get("gt_rda")), _fmt_pct(metrics.get("ecgr1_gt_rda")),
+                 "Specialist Trap: ECG-R1 drops 85.80% → 22.73%"],
+                ["Self-RDA (Own reasoning)", _fmt_pct(metrics.get("self_rda")), _fmt_pct(metrics.get("ecgr1_self_rda")),
+                 "Both under 20%"],
+                ["Completion (Hard) — Teacher-Forced", _fmt_pct(metrics.get("completion_hard")),
+                 _fmt_pct(metrics.get("ecgr1_completion_hard")), "Both ~6% ceiling"],
+                ["Average Depth (0–4)", _fmt_depth(metrics.get("depth")), _fmt_depth(metrics.get("ecgr1_depth")),
+                 "Stalls before grounding"],
+                ["Autonomous Completion (Hard) [C3-E1]", auto_txt, "n/a", "Teacher-Forced vs Autonomous"],
+                ["Blank-ECG Control [C3-E2]", blank_txt, "n/a", "Real ECG vs Blank white image"],
+            ]
+            gr.Dataframe(
+                headers=["Metric / Workflow", "Qwen3-VL-8B-Instruct", "ECG-R1-8B-RL", "Key takeaway"],
+                value=comp_rows,
+                interactive=False,
+                wrap=True,
+                label="Workflow comparison (3,084 PTB-XL cases; Gate 3 marked PENDING GATE 3 until measured)",
+            )
+
+        gr.Markdown("#### 17-Diagnosis CSV Explorer")
+        dx_rows = (wf or {}).get("dx_breakdown") or []
+        dx_names = ["All 17 diagnoses"] + [row["diagnosis"] for row in dx_rows]
+        dx_picker = gr.Dropdown(choices=dx_names, value="All 17 diagnoses", label="Filter diagnosis")
+        sort_picker = gr.Dropdown(
+            choices=["diagnosis", "qwen_ida", "ecgr1_ida", "qwen_gt_rda", "ecgr1_gt_rda", "qwen_comp_hard", "qwen_depth"],
+            value="diagnosis",
+            label="Sort by",
+        )
+
+        def _dx_table(selected_dx: str, sort_by: str):
+            if not dx_rows:
+                return [["NOT RUN — AWAITING EXECUTION"] * 8]
+            out = []
+            for row in dx_rows:
+                if selected_dx != "All 17 diagnoses" and row["diagnosis"] != selected_dx:
+                    continue
+                q = row.get("qwen3vl") or {}
+                e = row.get("ecgr1") or {}
+                out.append({
+                    "diagnosis": row["diagnosis"],
+                    "n": row.get("n_cases", 0),
+                    "qwen_ida": round(float(q.get("ida", 0.0)), 2),
+                    "ecgr1_ida": round(float(e.get("ida", 0.0)), 2),
+                    "qwen_comp_hard": round(float(q.get("completion_hard", 0.0)), 2),
+                    "qwen_depth": round(float(q.get("depth", 0.0)), 3),
+                    "qwen_gt_rda": round(float(q.get("gt_rda", 0.0)), 2),
+                    "ecgr1_gt_rda": round(float(e.get("gt_rda", 0.0)), 2),
+                })
+            reverse = sort_by != "diagnosis"
+            out.sort(key=lambda r: r.get(sort_by, 0), reverse=reverse)
+            return [
+                [r["diagnosis"], r["n"], f"{r['qwen_ida']:.2f}%", f"{r['ecgr1_ida']:.2f}%",
+                 f"{r['qwen_comp_hard']:.2f}%", f"{r['qwen_depth']:.3f}",
+                 f"{r['qwen_gt_rda']:.2f}%", f"{r['ecgr1_gt_rda']:.2f}%"]
+                for r in out
+            ]
+
+        dx_table = gr.Dataframe(
+            headers=["Diagnosis", "Cases", "Qwen3-VL IDA", "ECG-R1 IDA",
+                     "Qwen3-VL Comp Hard", "Qwen3-VL Depth", "Qwen3-VL GT-RDA", "ECG-R1 GT-RDA"],
+            value=_dx_table("All 17 diagnoses", "diagnosis"),
+            interactive=False,
+            wrap=True,
+            label="Per-diagnosis breakdown (17 PTB-XL classes)",
+        )
+        dx_picker.change(_dx_table, inputs=[dx_picker, sort_picker], outputs=dx_table)
+        sort_picker.change(_dx_table, inputs=[dx_picker, sort_picker], outputs=dx_table)
+
+        ecg_audio = _audio_path(base, "ecg_explainer_45s_v4.mp3")
+        intro_audio = _audio_path(base, "portfolio_intro_30s.mp3")
+        if ecg_audio or intro_audio:
+            gr.Markdown("#### Audio Walkthroughs (Research only, not for clinical use)")
+            with gr.Row():
+                if ecg_audio:
+                    gr.Audio(value=ecg_audio, label="ECG-Reasoning 45s Explainer", interactive=False)
+                if intro_audio:
+                    gr.Audio(value=intro_audio, label="Portfolio 30s Intro", interactive=False)
+
+
 def build_demo(root=None):
     """Gradio Blocks. Imports gradio lazily so `import app` stays side-effect free."""
     import gradio as gr
 
     state = load_state(root)
+    base = pathlib.Path(root) if root is not None else pathlib.Path(state.get("root") or _HERE)
     title = "Paper %s — %s" % (PAPER["number"], PAPER["short_title"])
     with gr.Blocks(title=title) as demo:
         gr.Markdown("\n".join([
@@ -327,18 +467,23 @@ def build_demo(root=None):
             "arXiv [%s](%s) | author code: %s | proposed Space: `%s`" % (
                 ARXIV, PAPER["paper_url"], PAPER["code_note"], SPACE_NAME),
             "",
-            "_A reproducibility record, not a clinical tool. The paper's published numbers and our "
+            "_Research only, not for clinical use. The paper's published numbers and our "
             "measured numbers are never mixed in one column._",
         ]))
         if _HELPER is not None:
             _HELPER.build_tabs(gr, PAPER, state, root)
+            _build_workflow_comparison_tab(gr, state, base)
         else:
             _fallback_tabs(gr, state)
         gr.Markdown("\n".join([
             "---",
             "Claim source: `CLAIMS.md` row 3 and `03-ecg-reasoning/PLAN-ecg-reasoning.md`. "
-            "Measured side: `results/03-ecg-reasoning/metrics.json` (absent). "
-            "Logs: `logs/` (including failed runs).",
+            "Measured side: `%s` (%s). "
+            "Logs: `%d` file(s) under `logs/`. Research only, not for clinical use." % (
+                state["metrics_path"],
+                "present" if state.get("metrics_present") else "absent",
+                len(state.get("logs") or {}),
+            ),
         ]))
     return demo
 

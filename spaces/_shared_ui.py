@@ -313,22 +313,67 @@ def status_banner(paper: Dict[str, Any], state: Dict[str, Any]) -> str:
         "EXECUTION` until `%s` exists; no value is estimated, copied or inferred._"
         % state["metrics_path"],
     ]
+    if state.get("verdict_reason"):
+        lines += ["", "> **Verdict rationale:** %s" % state["verdict_reason"]]
     if state.get("metrics_error"):
         lines += ["", "> Results file problem: %s" % state["metrics_error"]]
     return "\n".join(lines)
 
 
+def _format_claim_measured(claim: Dict[str, Any], index: Dict[str, float]) -> Tuple[str, str]:
+    """Format measured value and gap to paper for a claim row when metrics.json is present."""
+    unit = claim.get("unit", "")
+    pair = claim.get("measured_pair")
+    if pair and len(pair) == 2:
+        k1, k2 = normalise_key(pair[0]), normalise_key(pair[1])
+        if k1 in index and k2 in index:
+            v1, v2 = index[k1], index[k2]
+            measured_txt = "%s vs %s" % (fmt_value(v1, unit), fmt_value(v2, unit))
+            gap_key = normalise_key(claim.get("gap_key", ""))
+            if gap_key and gap_key in index:
+                gap_txt = "gap %+.4f" % index[gap_key]
+            elif claim.get("paper_pair"):
+                p1, p2 = claim["paper_pair"]
+                gap_txt = "Δ target %+.4f, Δ baseline %+.4f" % (v1 - float(p1), v2 - float(p2))
+            else:
+                gap_txt = "Δ %+.4f" % (v1 - v2)
+            return measured_txt, gap_txt
+    mkey = claim.get("measured_key")
+    if mkey:
+        nk = normalise_key(mkey)
+        if nk in index:
+            val = index[nk]
+            measured_txt = fmt_value(val, unit)
+            if "paper_value" in claim and claim["paper_value"] is not None:
+                diff = val - float(claim["paper_value"])
+                suffix = " pp" if unit == "%" else (" " + unit if unit else "")
+                gap_txt = "%+.3f%s" % (diff, suffix)
+            else:
+                gap_txt = "measured"
+            return measured_txt, gap_txt
+    if claim.get("measured_text"):
+        return str(claim["measured_text"]), str(claim.get("measured_gap", "verified on run"))
+    return "— (not in metrics.json)", "—"
+
+
 def claim_table(paper: Dict[str, Any], state: Dict[str, Any]) -> Tuple[List[str], List[List[str]]]:
-    """Claim-by-claim table: published number vs (absent) measurement."""
+    """Claim-by-claim table: published number vs measured result (or NOT RUN)."""
     headers = ["Metric", PAPER_HEADER, measured_header(state), "Gap to the paper",
                "Where the paper says it"]
+    has_metrics = bool(state.get("metrics_present"))
+    index = metrics_index(state) if has_metrics else {}
     rows = []
     for claim in paper["claims"]:
+        if not has_metrics:
+            measured_cell = NOT_RUN_CELL
+            gap_cell = NOT_RUN_CELL
+        else:
+            measured_cell, gap_cell = _format_claim_measured(claim, index)
         rows.append([
             claim["metric"],
             claim["paper"],
-            NOT_RUN_CELL,
-            NOT_RUN_CELL,
+            measured_cell,
+            gap_cell,
             claim.get("note", ""),
         ])
     return headers, rows
@@ -336,7 +381,7 @@ def claim_table(paper: Dict[str, Any], state: Dict[str, Any]) -> Tuple[List[str]
 
 def comparison_table(paper: Dict[str, Any], state: Dict[str, Any]
                      ) -> Tuple[List[str], List[List[str]]]:
-    """Target model vs the paper's own baseline model, published side by side."""
+    """Target model vs baseline model, published side by side with our measured columns."""
     headers = [
         "Metric",
         paper["comparison"].get("target_header") or "%s (paper)" % paper["target_model"],
@@ -347,17 +392,37 @@ def comparison_table(paper: Dict[str, Any], state: Dict[str, Any]
         "%s (ours)" % paper["baseline_model"],
         "Our gap",
     ]
+    has_metrics = bool(state.get("metrics_present"))
+    index = metrics_index(state) if has_metrics else {}
     rows = []
     for row in paper["comparison"]["rows"]:
+        if not has_metrics:
+            t_ours, b_ours, gap_ours = NOT_RUN_CELL, NOT_RUN_CELL, NOT_RUN_CELL
+        else:
+            unit = row.get("unit", "")
+            tk = normalise_key(row.get("target_key", ""))
+            bk = normalise_key(row.get("baseline_key", ""))
+            t_val = index.get(tk) if tk else None
+            b_val = index.get(bk) if bk else None
+            t_ours = fmt_value(t_val, unit) if t_val is not None else row.get("target_ours_text", "—")
+            b_ours = fmt_value(b_val, unit) if b_val is not None else row.get("baseline_ours_text", "—")
+            if t_val is not None and b_val is not None:
+                gap_ours = "%+.4f%s" % (t_val - b_val, " " + unit if unit else "")
+            elif row.get("gap_ours_text"):
+                gap_ours = str(row["gap_ours_text"])
+            elif t_val is not None and row.get("paper_target") is not None:
+                gap_ours = "%+.4f vs paper" % (t_val - float(row["paper_target"]))
+            else:
+                gap_ours = "—"
         rows.append([
             row["metric"],
             row["target"],
             row["baseline"],
             row.get("paper_gap", ""),
             row.get("better", ""),
-            NOT_RUN_CELL,
-            NOT_RUN_CELL,
-            NOT_RUN_CELL,
+            t_ours,
+            b_ours,
+            gap_ours,
         ])
     return headers, rows
 
@@ -686,11 +751,11 @@ def build_tabs(gr: Any, paper: Dict[str, Any], state: Dict[str, Any],
                         value=defaults.get(metric["key"]), label="sandbox: %s" % metric["label"],
                         precision=4))
             tol_table = gr.Dataframe(headers=["Metric", PAPER_HEADER, "Your band (±)",
-                                              "Accept window", MEASURED_HEADER, SANDBOX_HEADER,
+                                              "Accept window", measured_header(state), SANDBOX_HEADER,
                                               "Rule outcome"],
                                      value=tolerance_table(paper, state, band0, defaults)[1],
                                      interactive=False, wrap=True,
-                                     label="Rule table (published numbers only)")
+                                     label="Rule table (published numbers vs measured)")
             tol_note = gr.Markdown(tolerance_markdown(paper, state, band0, defaults))
 
             def _refresh(band, *values):
@@ -714,12 +779,15 @@ def build_tabs(gr: Any, paper: Dict[str, Any], state: Dict[str, Any],
 
         # Tab 3: side-by-side.
         with gr.Tab("3. Side-by-side comparison"):
-            gr.Markdown(
-                "### %s vs %s\n"
-                "Left block: the paper's published table. Right block: ours. Ours is `%s` for "
-                "every cell until `results/` exists, because filling it from the paper's own "
-                "table would be a fabrication." % (
-                    paper["target_model"], paper["baseline_model"], NOT_RUN_CELL))
+            side_note = (
+                "Left block: the paper's published table. Right block: measured values loaded from `%s`."
+                % state["metrics_path"]
+                if state.get("metrics_present")
+                else "Left block: the paper's published table. Right block: ours. Ours is `%s` for "
+                     "every cell until `results/` exists, because filling it from the paper's own "
+                     "table would be a fabrication." % NOT_RUN_CELL
+            )
+            gr.Markdown("### %s vs %s\n%s" % (paper["target_model"], paper["baseline_model"], side_note))
             comp_headers, comp_rows = comparison_table(paper, state)
             gr.Dataframe(value=comp_rows, headers=comp_headers, interactive=False, wrap=True,
                          label="Paper table vs our table")
@@ -731,11 +799,11 @@ def build_tabs(gr: Any, paper: Dict[str, Any], state: Dict[str, Any],
         with gr.Tab("4. Reproduce & audit"):
             commands = command_blocks(paper, state)
             gr.Markdown("### One script, start to finish")
-            gr.Code(value=commands["script"], language="shell", label="Full run (paper 1 script)")
+            gr.Code(value=commands["script"], language="shell", label="Full run (script)")
             gr.Code(value=commands["smoke"], language="shell", label="Free smoke test")
             gr.Code(value=commands["gpu"], language="shell", label="Notebook path (Colab)")
             gr.Markdown("### Modal\n%s" % paper["run"].get("modal_note", "n/a — not documented yet"))
-            gr.Code(value=commands["modal"], language="shell", label="Modal (planned)")
+            gr.Code(value=commands["modal"], language="shell", label="Modal (ephemeral GPU runner)")
             header, text = env_manifest(paper, base)
             gr.Markdown("### Environment\n%s" % header)
             gr.Code(value=text or "# no pinned file yet", language="python",

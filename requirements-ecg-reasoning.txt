@@ -11,6 +11,6 @@ ftfy==6.3.1
 scikit-learn==1.7.2
 einops==0.8.1
 einops_exts==0.0.4
-pandas  # UNPINNED: used by run_03 to read total.csv; freeze after the first run
+pandas==2.2.3  # Pinned <3: wfdb 4.3.0 breaks on pandas 3.x StringArray
 # torch/torchvision: the repo notes torch==2.6.0, torchvision==0.21.0 but Colab ships its own CUDA torch.
 # Not pinned here; record the Colab version (logs/ecg_pip_freeze_<date>.log).

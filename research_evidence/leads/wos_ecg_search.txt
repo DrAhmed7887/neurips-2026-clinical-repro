@@ -1,0 +1,9 @@
+total: 19
+Deep learning for ECG classification: A comparative study of 1D and 2D representations and multimodal fusion approaches | 2024 | BIOMEDICAL SIGNAL PROCESSING AND CONTROL | cited:72 | 10.1016/j.bspc.2024.106141
+Integrating deep learning with ECG, heart rate variability and demographic data for improved detection of atrial fibrillation | 2025 | OPEN HEART | cited:14 | 10.1136/openhrt-2025-003185
+An Embedded System for Real-Time Atrial Fibrillation Diagnosis Using a Multimodal Approach to ECG Data | 2024 | ENG | cited:7 | 10.3390/eng5040143
+ProtoECGNet: Case-Based Interpretable Deep Learning for Multi-Label ECG Classification with Contrastive Learning | 2025 | MACHINE LEARNING FOR HEALTHCARE CONFERENCE | cited:9 | no DOI
+TSRNET: SIMPLE FRAMEWORK FOR REAL-TIME ECG ANOMALY DETECTION WITH MULTIMODAL TIME AND SPECTROGRAM RESTORATION NETWORK | 2024 | IEEE INTERNATIONAL SYMPOSIUM ON BIOMEDICAL IMAGING, ISBI 2024 | cited:6 | 10.1109/ISBI56570.2024.10635676
+FedMCF-xLSTM: Federated contrastive xLSTM for multimodal multi-label ECG classification | 2026 | BIOMEDICAL SIGNAL PROCESSING AND CONTROL | cited:3 | 10.1016/j.bspc.2026.109612
+A clinically-oriented XAI framework for arrhythmia triage via Hierarchically-Decomposed Neural Attribution: From dual-stream to risk stratification | 2026 | COMPUTATIONAL BIOLOGY AND CHEMISTRY | cited:2 | 10.1016/j.compbiolchem.2026.108991
+Panic Attack Prediction for Patients With Panic Disorder via Machine Learning and Wearable Electrocardiography Monitoring: Model Development and Validation Study | 2025 | JOURNAL OF MEDICAL INTERNET RESEARCH | cited:2 | 10.2196/69045

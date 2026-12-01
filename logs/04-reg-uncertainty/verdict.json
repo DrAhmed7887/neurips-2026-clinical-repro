@@ -1,0 +1,6 @@
+{
+  "reason": "Falsified on locked primary organ_union ROI (40 Learn2Reg Abdomen CT pairs, n_failed=0, convention cosine=0.99952): translation r=0.3656 (< 0.4), affine r=0.3282 (< 0.4), ANTs r=0.4824, bspline r=0.2769. Sensitivity ROI (body_hu) tracks paper: translation r=0.7307, affine r=0.6978, ANTs r=0.6916, bspline r=0.4788. Brain MRI excluded (DUA).",
+  "run_id": "full-p4-20261201",
+  "source": "results/gate2/reg-uncertainty/full-p4-20261201/results/summary_reg_uncertainty.json",
+  "verdict": "falsified"
+}

@@ -1,0 +1,6 @@
+{
+  "reason": "3 rollouts per model (base + seeds 1618, 9331), all non-overlapping: MedQA 0.6457 vs 0.5048 (+0.1409), MedMCQA 0.5516 vs 0.4651 (+0.0865), PubMedQA 0.7273 vs 0.6307 (+0.0967). TempSwap extension (MedGemma T=1.0 vs Gemma-3 T=0.0): MedQA gap +0.1176, MedMCQA gap +0.0766, PubMedQA gap +0.0873 (all separated=True).",
+  "run_id": "full-p1-20261130-v2",
+  "source": "results/phase1b/medmarks/full-p1-20261130-v2/results/summary_medmarks.json",
+  "verdict": "verified"
+}

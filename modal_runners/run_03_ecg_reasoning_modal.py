@@ -62,7 +62,7 @@ def build_app(args: argparse.Namespace):
     packages = c.load_requirements(c.ROOT / REQUIREMENTS_FILE)
     image = (modal.Image.debian_slim(python_version=c.container_python_version())
              .apt_install("git", "wget", "unzip")
-             .pip_install("uv", *packages))
+             .pip_install("uv", "torch==2.6.0", "torchvision==0.21.0", *packages))
     # Targeted local files only (modal 1.6.4 has no modal.Mount): scripts/, tests/ and this
     # paper's requirements file are added via image.add_local_*. The repo root is never
     # added, so .git/, .env and logs/ can never be uploaded to Modal.

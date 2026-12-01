@@ -42,9 +42,9 @@ SLACK = "xox" + "b-" + "111222333444"
 BEARER = "Bearer " + "abcDEF123._-~+/=" * 2
 JWT = "eyJ" + "hB9" * 5 + "." + "pL4" * 5 + "." + "sG8" * 4
 PRIVKEY = "-----BEGIN " + "RSA PRIVATE KEY-----"
-EMAIL = "researcher@example.com"
+EMAIL = "ahmed.zayed@example.com"
 IP = "192.168.1.100"
-HOME_PATH = "/Users/researcher/Projects/neurips-2026-clinical-repro/secret.txt"
+HOME_PATH = "/Users/researcher/Projects/hack-hf-neurips-repro/secret.txt"
 
 
 def _sample_text() -> str:
@@ -283,9 +283,12 @@ def test_modal_runners_are_ephemeral_only_static_check():
     pkg = ROOT / "modal_runners"
     files = sorted(pkg.glob("*.py"))
     assert [f.name for f in files] == [
-        "__init__.py", "common.py", "run_01_medmarks_modal.py",
+        "__init__.py", "common.py", "extract_ecg_existing_cpu.py",
+        "run_01_medmarks_modal.py",
         "run_02_mindguard_modal.py", "run_03_ecg_reasoning_modal.py",
-        "run_04_reg_uncertainty_modal.py", "verify_persistence_t1_t7.py",
+        "run_03_ecg_sharded_modal.py", "run_04_reg_uncertainty_modal.py",
+        "stage_abdomen_ct_cpu.py", "stage_ptbxl_cpu.py",
+        "verify_persistence_t1_t7.py",
     ]
     for f in files:
         text = f.read_text(encoding="utf-8")
@@ -379,7 +382,7 @@ def test_redact_text_removes_every_secret_shape_and_pii():
         "<REDACTED:AWS_ACCESS_KEY_ID>", "<REDACTED:MODAL_ACCESS_KEY>",
         "<REDACTED:MODAL_SECRET_KEY>", "<REDACTED:SLACK_TOKEN>", "<REDACTED:BEARER_TOKEN>",
         "<REDACTED:JWT>", "<REDACTED:PRIVATE_KEY_HEADER>", "<REDACTED:EMAIL>",
-        "<REDACTED:IPV4>", "<HOME>/Projects/neurips-2026-clinical-repro/secret.txt", "<DENY:AcmeCorp>",
+        "<REDACTED:IPV4>", "<HOME>/Projects/hack-hf-neurips-repro/secret.txt", "<DENY:AcmeCorp>",
     ]:
         assert ph in clean, ph
     for raw in [HF_TOKEN, SK_KEY, SK_ANT, GHP, GITHUB_PAT, AKIA, MODAL_AK, MODAL_AS, SLACK,

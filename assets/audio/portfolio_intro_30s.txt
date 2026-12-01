@@ -1,0 +1,5 @@
+I am Dr. Ahmed Zayed, an independent clinical AI researcher. This portfolio audits four clinical AI papers under one standard: every claim maps to code, data, and runnable checks.
+
+Medmarks tests medical knowledge in compact vision-language models. MindGuard evaluates real-time safety guardrails for mental health dialogue. ECG-Reasoning tests step-by-step waveform diagnosis justification. And Registration Uncertainty checks whether alignment error estimates hold under perturbation.
+
+Each Space separates published claims from live verification.

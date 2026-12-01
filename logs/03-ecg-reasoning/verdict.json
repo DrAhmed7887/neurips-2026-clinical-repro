@@ -1,0 +1,7 @@
+{
+  "extension_run_id": "full-p3-ecgr1-20261201",
+  "reason": "3,084/3,084 PTB-XL cases (heuristic eval, 0 errors, 0 unparsed; 2,698 patient clusters, n_boot=2000, seed=42): Qwen3-VL-8B Completion_Hard 5.84% (paper 5.80%), Depth 1.537 (paper 1.52), IDA 54.64% (paper 53.70%), GT_RDA 87.42% (paper 87.48%), Self_RDA 15.56%. Extension ECG-R1-8B-RL (PTB-XL training exposure flagged): IDA 85.80%, GT_RDA 22.73%, Completion_Hard 6.26%, Self_RDA 19.62%. Gate 3 C3-E1 and C3-E2 measured.",
+  "run_id": "full-p3-qwen3vl-20261201",
+  "source": "results/gate2/ecg-full/results/summary_ecg_sharded.json",
+  "verdict": "verified"
+}

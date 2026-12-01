@@ -1,6 +1,6 @@
 # License audit (Phase 0, per asset)
 
-**Status:** Gate 0 pre-run audit, 30 Nov 2026. Every asset must have a verified compatible license before public upload.
+**Status:** DRAFT, 30 Nov 2026. Required by `docs/MASTER_PLAN_NOV30.md` §10: Gate 0 needs **no blocking "unknown"**.
 
 **How each row was checked**
 - "Hub API, 30 Nov" = the `cardData.license` field read from `huggingface.co/api/{models,datasets}/<id>` on 30 Nov 2026 (this is the license the uploader declares on the card, not a legal reading of the license text).
@@ -26,8 +26,8 @@
 | 12 | Learn2Reg Abdomen CT-CT (30 train volumes) | C4 | `CC-BY-4.0` (derived from Xu et al. 2016) | `learn2reg.grand-challenge.org/Datasets/` (`paper4_prior_code_search.md`, 30 Nov) | Attribution (Learn2Reg + Xu et al. 2016) + link + state changes | Stream/download at runtime rather than re-hosting raw CT volumes; derived plots/metrics allowed under CC-BY-4.0; inspect zip LICENSE if bundled `[VERIFY ON DOWNLOAD]` | No (once raw volumes not re-hosted) |
 | 13 | `uncbiag/uniGradICON` @ `7678cebe39` (backbone + pretrained weights) | C4 | **Confirmed mismatch:** `LICENSE` = `Apache-2.0` vs `setup.cfg` classifier = `MIT` | GitHub raw `LICENSE` + `setup.cfg` (`paper4_prior_code_search.md`, 30 Nov) | Both permissive; comply with stricter (`Apache-2.0`: keep LICENSE + NOTICE, document mismatch) | Install unmodified via dependency (`unigradicon==1.0.6`) | No |
 | 14 | `PKUDigitalHealth/ECG-R1-8B-RL` (C3 baseline candidate) | C3-B | `Apache-2.0`, ungated | Hub API + `track_a_ecg_verification.md` (30 Nov) | Keep notice | **Scientific overlap warning:** `2603.14326v2` §5.3 notes it was instruction-tuned on **PTB-XL and MIMIC-IV-ECG** (exposure to test dataset family) | Only if locked |
-| 15 | Non-commercial AI assistant outputs (audit/review traces) | Audits, plan reviews, drafts | **Non-commercial use only** (research/hackathon tier) | Session governance | No commercial use of outputs | Prize eligibility (`TBD` in org card v17) | Prize question only |
-| 16 | Our own code, Spaces and sanitized traces | All | **Apache-2.0** (default repo LICENSE; third-party `CC-BY-NC-SA-4.0` and `ODbL` outputs segregated with required notices) | Repo [LICENSE](../LICENSE) | Must remain compatible with rows 1–15; NC-SA (row 7) and ODbL (row 2) files keep their own license inside datasets | Final confirmation at Gate 0 before first Hub dataset upload | No |
+| 15 | Antigravity Science outputs (Gemini 4 family via `agy`) | Audits, plan reviews, drafts | **Non-commercial use only** (science tier, to 31 May 2027) | MASTER_PLAN §2 | No commercial use of outputs | Prize eligibility (`TBD` in org card v17) | Prize question only |
+| 16 | Our own code, Spaces and sanitized traces | All | **To choose** (master plan §10) | — | Must be compatible with rows 1–15; NC-SA (row 7) and ODbL (row 2) files keep their own license inside our repo/datasets | Pick the license for our code (`Apache-2.0` or `MIT`) and per-dataset licenses `[PI LOCK IN LAB MEETING #1]` | Yes, before the first public upload |
 
 ## Prize eligibility & live Org Card v17 rules (checked 30 Nov 2026)
 
@@ -40,3 +40,4 @@ Verified on `https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/README/ra
 
 - No real patient-identifying data in any repo, Space or dataset. PTB-XL and MindGuard-testset are de-identified public benchmarks (DATA_CARD.md).
 - Brain MRI (Paper 4): DUA-gated, out of scope; never downloaded.
+- ER-Reason (former slot 5): PhysioNet credentialed ("Do not share or redistribute"); slot 5 is dropped.

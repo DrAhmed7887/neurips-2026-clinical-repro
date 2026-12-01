@@ -13,8 +13,14 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-LOGS = ROOT / "logs"
-RESULTS = ROOT / "results"
+if os.environ.get("REPRO_RUN_DIR"):
+    LOGS = pathlib.Path(os.environ["REPRO_RUN_DIR"]) / "logs"
+    RESULTS = pathlib.Path(os.environ["REPRO_RUN_DIR"]) / "results"
+else:
+    LOGS = ROOT / "logs"
+    RESULTS = ROOT / "results"
+LOGS.mkdir(parents=True, exist_ok=True)
+RESULTS.mkdir(parents=True, exist_ok=True)
 
 
 def die(msg: str) -> None:
@@ -54,10 +60,11 @@ def run(cmd: list[str], log_name: str, cwd: str | pathlib.Path | None = None,
         env: dict[str, str] | None = None) -> pathlib.Path:
     """Run a command (no shell), stream stdout+stderr to logs/<log_name>.log, die on failure.
     Failed runs keep their log (org card: failed runs are logged too)."""
-    LOGS.mkdir(exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
     log = LOGS / f"{log_name}.log"
     merged = {**os.environ, **(env or {})}
-    with open(log, "w") as fh:
+    merged.setdefault("PYTHONUNBUFFERED", "1")
+    with open(log, "w", buffering=1) as fh:
         fh.write(f"$ {' '.join(cmd)}\n")
         fh.flush()
         rc = subprocess.run(cmd, cwd=cwd, env=merged, stdout=fh, stderr=subprocess.STDOUT).returncode
@@ -76,7 +83,7 @@ def write_verdict(slug: str, paper_no: int, paper_id: str, paper_number: str,
     """Write logs/verdict-<slug>-<date>.md in the VERDICT_TEMPLATE.md layout."""
     if verdict not in {"verified", "falsified", "inconclusive"}:
         die(f"verdict must be verified/falsified/inconclusive, got {verdict!r}")
-    LOGS.mkdir(exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
     path = LOGS / f"verdict-{slug}-{today()}.md"
     path.write_text(
         f"# Verdict: paper {paper_no} ({paper_id})\n\n"

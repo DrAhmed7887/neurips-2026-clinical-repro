@@ -1,0 +1,17 @@
+{
+  "autonomous_completion_hard": 5.804150453955901,
+  "autonomous_depth": 1.5383517959046653,
+  "autonomous_self_rda": 15.46692607003891,
+  "blank_ecg_depth": 1.229837518463811,
+  "blank_ecg_step1": 93.82352941176471,
+  "completion_hard": 5.836575875486381,
+  "depth": 1.537378314870762,
+  "ecgr1_completion_hard": 6.25810635538262,
+  "ecgr1_depth": 1.7812353138637167,
+  "ecgr1_gt_rda": 22.730220492866408,
+  "ecgr1_ida": 85.7976653696498,
+  "ecgr1_self_rda": 19.61738002594034,
+  "gt_rda": 87.4189364461738,
+  "ida": 54.63683527885862,
+  "self_rda": 15.56420233463035
+}
