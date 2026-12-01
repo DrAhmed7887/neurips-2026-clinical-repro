@@ -223,3 +223,33 @@ def test_ledger_labels_both_depth_aggregations():
     for row_id in ("C3-Stage1", "C3-E1", "C3-E2"):
         assert "Depth (loop-pooled)" in rows[row_id], row_id
         assert "Depth (case-mean)" in rows[row_id], row_id
+
+
+LINKED_PUBLIC_DOCS = ("README.md", "CLAIMS.md", "JUDGES.md", "RUN.md", "DATA_CARD.md")
+PRIVATE_DOCS = ("CLAIM_PACKET.md", "SPEND_LEDGER.md")
+_MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+
+
+@pytest.mark.parametrize("doc", LINKED_PUBLIC_DOCS)
+def test_public_doc_relative_links_exist_and_skip_private_docs(doc):
+    path = ROOT / doc
+    assert path.is_file(), path
+    for target in _MD_LINK_RE.findall(path.read_text(encoding="utf-8")):
+        if target.startswith(("http://", "https://", "#", "mailto:")):
+            continue
+        rel = target.split("#", 1)[0]
+        if not rel:
+            continue
+        assert Path(rel).name not in PRIVATE_DOCS, f"{doc} links to private {rel}"
+        assert (path.parent / rel).exists(), f"{doc}: broken relative link {target}"
+
+
+def test_judges_contract_table_has_no_stale_not_run_status():
+    text = (ROOT / "JUDGES.md").read_text(encoding="utf-8")
+    assert "open (all `NOT RUN`)" not in text
+
+
+def test_static_ecg_space_states_dataset_licenses():
+    text = (ROOT / "spaces" / STATIC_SPACE_DIR / "README.md").read_text(encoding="utf-8")
+    assert "ODbL" in text
+    assert "CC-BY-4.0" in text

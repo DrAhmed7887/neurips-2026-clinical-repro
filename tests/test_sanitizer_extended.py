@@ -275,3 +275,93 @@ def test_prepare_sanitized_traces_excludes_sealed_and_private_and_passes_asserti
     assert "apache-2.0" in card_text.lower()
     assert "HOLD FOR HUMAN REVIEW" in card_text
     pst.assert_post_redaction_clean(out_jsonl, out_card)
+
+
+def test_sanitize_obj_redacts_username_as_user_meta():
+    login = "test" + "login" + "42"
+    clean, counts = st.sanitize_obj({"username": login, "nested": {"Username": login}, "n": 1})
+    assert clean["username"] == "<REDACTED:USER_META>"
+    assert clean["nested"]["Username"] == "<REDACTED:USER_META>"
+    assert login not in json.dumps(clean)
+    assert counts["USER_META"] == 2 and clean["n"] == 1
+
+
+def test_prepare_sanitized_traces_ingests_vibe_session_and_strips_system(tmp_path: pathlib.Path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import prepare_sanitized_traces as pst  # noqa: E402
+
+    login = "vibe" + "tester"
+    sys_text = "SYSTEM_PROMPT_" + "MUST_NOT_SURVIVE"
+    rules_text = "USER_RULES_" + "MUST_NOT_SURVIVE"
+    ok_text = "assistant reply " + "kept"
+
+    log_dir = tmp_path / "logs" / "ecg-sharded"
+    log_dir.mkdir(parents=True)
+    (log_dir / "run.log").write_text("modal run ok\n", encoding="utf-8")
+
+    vibe = tmp_path / "work" / "vibe_data_grill_test"
+    journal = vibe / "session" / "journal"
+    journal.mkdir(parents=True)
+    (vibe / "export.json").write_text(json.dumps({
+        "session_id": "s-1", "outcome": "finished", "steps": 3, "cost_usd": 0.0,
+        "usage": {"input_tokens": 10, "output_tokens": 5},
+        "config": {"active_model": "mistral-test", "providers": ["SECRET_PROVIDER_CFG"]},
+        "warnings": ["DROP_ME_WARNING"],
+    }), encoding="utf-8")
+    (vibe / "session" / "meta.json").write_text(json.dumps({
+        "session_id": "s-1", "username": login,
+        "origin_directory": f"/Users/{login}/Projects/repo",
+    }), encoding="utf-8")
+    events = [
+        {"type": "message", "role": "system", "content": sys_text},
+        {"type": "system_prompt", "content": sys_text},
+        {"type": "core_input", "payload": {"checkpoint_system_instructions": sys_text,
+                                           "checkpoint_settings": rules_text,
+                                           "input": {"text": f"user asks, home /home/{login}/x"}}},
+        {"type": "message", "role": "assistant", "content": f"{ok_text} by {login}"},
+    ]
+    (journal / "events.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n",
+                                         encoding="utf-8")
+    report = tmp_path / "results" / "gate3" / "mistral_data_grill_test.md"
+    report.parent.mkdir(parents=True)
+    report.write_text("# grill report\nall clear\n", encoding="utf-8")
+
+    out_jsonl = tmp_path / "out" / "clean_traces.jsonl"
+    out_card = tmp_path / "out" / "README.md"
+    summary = pst.prepare_sanitized_traces(
+        inputs=[log_dir], output_jsonl=out_jsonl, output_card=out_card,
+        agent_sessions=[vibe, report],
+    )
+    assert summary["exit_code"] == 0
+    kinds = summary["by_trace_kind"]
+    # export summary + meta + 2 surviving journal lines (2 system records dropped)
+    assert kinds["agent_session"]["records"] == 4
+    assert kinds["agent_session_report"]["records"] == 1
+    assert kinds["modal_run_log"]["records"] == 1
+    assert summary["dropped_system_records"] == 2
+    assert summary["stripped_system_fields"] == 2
+
+    text = out_jsonl.read_text(encoding="utf-8")
+    card = out_card.read_text(encoding="utf-8")
+    for leaked in (sys_text, rules_text, login, "SECRET_PROVIDER_CFG", "DROP_ME_WARNING",
+                   "/Users/", "/home/"):
+        assert leaked not in text, leaked
+        assert leaked not in card, leaked
+    assert ok_text in text
+    assert "<REDACTED:USER_META>" in text
+
+    recs = [json.loads(line) for line in text.splitlines() if line.strip()]
+    export_rec = next(r for r in recs if r.get("part") == "export_summary")
+    assert set(export_rec["record"]) == {"session_id", "outcome", "steps", "usage", "cost_usd",
+                                         "active_model"}
+    assert export_rec["record"]["active_model"] == "mistral-test"
+    meta_rec = next(r for r in recs if r.get("part") == "session_meta")
+    assert meta_rec["record"]["username"] == "<REDACTED:USER_META>"
+    assert all(r["trace_kind"] in {"agent_session", "agent_session_report", "modal_run_log"} for r in recs)
+    for r in recs:
+        if r["trace_kind"] == "agent_session":
+            assert pst.find_system_payloads(r["record"]) == []
+
+    assert "| `agent_session` | 4 |" in card
+    assert "| `modal_run_log` | 1 |" in card
+    pst.assert_post_redaction_clean(out_jsonl, out_card, username_terms=[login])

@@ -1,5 +1,7 @@
 # Momen Workbench: Schema & Setup Guide (Paper 3 Clinical Audit)
 
+> **Status: Ready — CSVs currently carry blank clinician adjudication fields (pending blinded human review) until scored post-review via score_blinded_audit.py.**
+
 This directory defines the Momen data tables, CSV export/validation tooling, and post-review scoring scripts for the Paper 3 (`arXiv:2603.14326v2`) manual clinician audits:
 
 1. **Blinded Grader Audit (`n = 100`, `seed = 42`):** adjudicates automatic heuristic grader decisions while hiding both model identity (`model`) and grader decision (`heuristic_verdict`).

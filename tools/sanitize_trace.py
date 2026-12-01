@@ -18,6 +18,7 @@ Deterministic redaction:
   (/Users/<name>/..., /home/<name>/... -> <HOME>/...) -> placeholders.
 - Patient metadata: explicit PHI markers (patient_id, mrn, dob, date_of_birth, ssn)
   as key/value text or JSON object keys -> <REDACTED:PATIENT_META> (key kept).
+- User metadata: the JSON object key "username" -> <REDACTED:USER_META> (key kept).
 - Configurable deny-list terms (--deny-term) -> <DENY:term>.
 
 Fail-closed: the sanitized output is re-scanned against the canonical secret shapes;
@@ -52,6 +53,8 @@ EXIT_FAIL_CLOSED = 4
 _ENV_SECRET_NAMES = ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET", "SERV_API_KEY", "MARITIME_API_KEY",
                      "GEMINI_API_KEY", "OPENROUTER_API_KEY", "MISTRAL_API_KEY")
 _PHI_KEY_NAMES = ("patient_id", "mrn", "dob", "date_of_birth", "ssn")
+# user-identity metadata keys (e.g. the OS login recorded in a Vibe session/meta.json)
+_USER_META_KEY_NAMES = ("username",)
 
 _CANONICAL_SECRET_PATTERNS: List[Tuple[str, str]] = [
     ("HF_TOKEN", r"\bhf_[A-Za-z0-9]{20,}\b"),
@@ -100,6 +103,7 @@ _PLACEHOLDER["PATIENT_META"] = r"\g<1>\g<2><REDACTED:PATIENT_META>"
 # JSON object keys whose scalar value is always redacted (exact name, case-insensitive)
 _SENSITIVE_KEYS: Dict[str, str] = {n.lower(): "ENV_SECRET_ASSIGN" for n in _ENV_SECRET_NAMES}
 _SENSITIVE_KEYS.update({n.lower(): "PATIENT_META" for n in _PHI_KEY_NAMES})
+_SENSITIVE_KEYS.update({n.lower(): "USER_META" for n in _USER_META_KEY_NAMES})
 
 TRACE_SUFFIXES = {".json", ".jsonl", ".md", ".txt"}
 
@@ -271,7 +275,8 @@ def dataset_card_snippet(name: str, n_records: int, n_files: int, counts: Dict[s
         "Secret shapes (HF / OpenAI / Anthropic / Mistral / OpenRouter / Google-Gemini / GitHub / "
         "Modal / Maritime / OpenServ / AWS / Slack keys, env-style secret assignments, Bearer "
         "tokens, JWTs, private-key headers), email addresses, IPv4 addresses, patient-metadata "
-        "fields (patient_id, mrn, dob, date_of_birth, ssn), absolute home paths "
+        "fields (patient_id, mrn, dob, date_of_birth, ssn), user-metadata fields (username), "
+        "absolute home paths "
         "(`/Users/<name>/...`, `/home/<name>/...` -> `<HOME>/...`) and deny-list terms were "
         "replaced with placeholders before upload. The published file was re-scanned and "
         "contains zero secret-pattern matches.\n"

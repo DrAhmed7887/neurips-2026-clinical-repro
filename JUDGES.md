@@ -18,12 +18,12 @@ Judging criteria as published on the live org card ([Neurips-2026-MLIntern-Repro
 
 | Requirement (org card) | Evidence in our Space | Status |
 |---|---|---|
-| Code: one script running the experiment start to finish | `scripts/run_0{1..4}_*.py` + Modal lane `modal_runners/run_01..04_*_modal.py` (RUN.md) | open |
-| Environment: exact software versions | per-paper `requirements-*.txt` + remote `environment.json` captured inside the GPU container (master plan §6.2) | open |
-| Results: paper reported number vs our number | Space README table; every number links to a [RESULTS_LEDGER.md](RESULTS_LEDGER.md) row | open (all `NOT RUN`) |
-| Logs: full output of each run, including failed runs | `logs/` + run folders `runs/<paper>/<run_id>/` | open |
-| Verdict: `verified`, `falsified`, or `inconclusive`, with a short reason | Space README + `logs/VERDICT_TEMPLATE.md`; rules in [docs/CONTRACTS.md](docs/CONTRACTS.md) | open |
-| Agent trace: log of the AI agent session, saved to a public Hub dataset | `tools/sanitize_trace.py` (fail-closed, exit 4) → Ahmed reviews → public Hub dataset | open |
+| Code: one script running the experiment start to finish | `scripts/run_0{1..4}_*.py` + Modal lane `modal_runners/run_01..04_*_modal.py` (RUN.md) | done (`verified` on Papers 1–3; `falsified` on Paper 4 locked `organ_union` ROI — see [RESULTS_LEDGER.md](RESULTS_LEDGER.md)) |
+| Environment: exact software versions | per-paper `requirements-*.txt` + remote `environment.json` captured inside the GPU container (master plan §6.2) | done (`verified` on Papers 1–3; `falsified` on Paper 4 locked `organ_union` ROI — see [RESULTS_LEDGER.md](RESULTS_LEDGER.md)) |
+| Results: paper reported number vs our number | Space README table; every number links to a [RESULTS_LEDGER.md](RESULTS_LEDGER.md) row | done (`verified` on Papers 1–3; `falsified` on Paper 4 locked `organ_union` ROI — see [RESULTS_LEDGER.md](RESULTS_LEDGER.md)) |
+| Logs: full output of each run, including failed runs | `logs/` + run folders `runs/<paper>/<run_id>/` | done (`verified` on Papers 1–3; `falsified` on Paper 4 locked `organ_union` ROI — see [RESULTS_LEDGER.md](RESULTS_LEDGER.md)) |
+| Verdict: `verified`, `falsified`, or `inconclusive`, with a short reason | Space README + `logs/VERDICT_TEMPLATE.md`; rules in [docs/CONTRACTS.md](docs/CONTRACTS.md) | done (`verified` on Papers 1–3; `falsified` on Paper 4 locked `organ_union` ROI — see [RESULTS_LEDGER.md](RESULTS_LEDGER.md)) |
+| Agent trace: log of the AI agent session, saved to a public Hub dataset | `tools/sanitize_trace.py` (fail-closed, exit 4) → Ahmed reviews → public Hub dataset | staged locally (prepare_sanitized_traces.py, fail-closed exit 0) — pending PI review before Hub upload |
 
 Recommended HF stack (org card): `hf` CLI (`hf skills add --global`), HF Jobs, HF Buckets, Trackio, Inference Providers, Modal GPUs, Spaces.
 
@@ -54,7 +54,7 @@ Recommended HF stack (org card): `hf` CLI (`hf skills add --global`), HF Jobs, H
 ## Dates and provenance (verified)
 
 - Registration closed 29 Nov 2026 23:59 GMT; event 30 Nov – 13 Dec 2026; submission deadline 13 Dec 2026 (hour not published); our freeze Thu 10 Dec, submit-by Fri 11 Dec. Source: HF org page and welcome email, 30 Nov 2026.
-- Credits (30 Nov ~17:28 CET): HF `$20.00` live on billing; Modal `$100` submitted (balance recorded `~$471.53`); Maritime signed up with `HUGGINGFACE`; Lor invite pending (cutoff Thu 3 Dec 18:00 CET). Detail: [CLAIM_PACKET.md](CLAIM_PACKET.md), [SPEND_LEDGER.md](SPEND_LEDGER.md).
+- Verification provenance: every public number traces to a row in [RESULTS_LEDGER.md](RESULTS_LEDGER.md) (run ID, git SHA, `environment.json`, log path); the locked targets, tolerances and verdict rules are in [docs/CONTRACTS.md](docs/CONTRACTS.md) (contract SHA `516ad42`).
 - Claim list: live, 2,075 papers, all 4 targets present. Submission form: Gradio app + MCP server, link TBD. Office hours: Tue 1 Dec, 9am PT, YouTube with Modal.
 
 ## Review and fix backlog
@@ -63,5 +63,5 @@ Recommended HF stack (org card): `hf` CLI (`hf skills add --global`), HF Jobs, H
 |---|---|---|---|---|
 | 2026-11-20 | dates check | Submission form, participant guide and Space template were TBD on the org card | 0.2 h | done 30 Nov: criteria, categories and contract published; form link still TBD |
 | 2026-11-30 | live org card re-check | 7 categories ($11,000+) and 6-item Space contract captured | 0.2 h | done |
-| 2026-11-30 | master plan v4 reconcile | Paper count `1,750` → `2,075`; HF `$0` → `$20.00`; single agent of record → full multi-agent declaration; RL environment now targeted (ECG-StepEnv) | 0.3 h | done |
-| 2026-11-30 | open | Live Maritime RL prize format (`Harbor` vs `OpenEnv`) and prize eligibility of non-commercial assets: re-read on the org card, save the quote + URL | 0.2 h | open (before Gate 0) |
+| 2026-11-30 | master plan v4 reconcile | Paper count `1,750` → `2,075`; single agent of record → full multi-agent declaration; RL environment now targeted (ECG-StepEnv) | 0.3 h | done |
+| 2026-11-30 | backlog | Live Maritime RL prize format (`Harbor` vs `OpenEnv`) and prize eligibility of non-commercial assets: re-read on the org card, save the quote + URL | 0.2 h | done (`OpenEnv` implemented in `environments/ecg_stepenv/`; per-asset license audit in [docs/LICENSE_AUDIT.md](docs/LICENSE_AUDIT.md)) |
