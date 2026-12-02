@@ -12,7 +12,7 @@ pinned: false
 
 # Reproduction: ECG-Reasoning-Benchmark (arXiv 2603.14326)
 
-Space name: `repro-ecg-reasoning-benchmark`.
+Space name: `repro-ecg-reasoning-benchmark` (Paper 3's single official per-paper submission Space; companion award Spaces: `repro-ecg-reasoning-explainer` for Best Explainer and `ecg-stepenv-openenv` for Best RL Environment).
 
 - **Paper:** arXiv 2603.14326. Claim: Qwen3-VL-8B on PTB-XL (`3,084` cases), Completion(Hard) `5.80%`, Depth `1.52`, IDA `53.70%`, GT-RDA `87.48%`.
 - **Our number:**
@@ -23,7 +23,8 @@ Space name: `repro-ecg-reasoning-benchmark`.
   - Automated blinded **LLM-as-a-Judge** audit (`C3-LLM-Audit`, `n=100`, `seed=42`, Claude Sonnet strictly blinded from sealed key; **not** a human physician audit): **`100.0%` agreement (`100/100`), Cohen's `kappa = 1.000`** vs upstream `heuristic` grader (`Qwen3-VL-8B` `50/50`, `ECG-R1-8B-RL` `50/50`); automated descriptive error taxonomy (`n=100`): `missed-waveform-finding` `71`, `premature-commit` `10`, `reasoning-ignored` `8`, `wrong-criterion-selected` `6`, `grounding-lead-error` `5`, `unparsed-format` `0`.
 - **Verdict:** verified (`full-p3-qwen3vl-20261201`, git SHA `902935b`; `heuristic` evaluator, deviation from paper's Gemini-3-Flash mapper documented).
 - **Modal runner:** `python3 -m modal_runners.run_03_ecg_sharded_modal --run-id full-p3-qwen3vl-20261201 --num-shards 10 --gpu A10G --confirm-gpu` (and `--dry-run` for plan).
-- **Code & versions:** `scripts/run_03_ecg_reasoning.py`, `modal_runners/run_03_ecg_sharded_modal.py`, `03-ecg-reasoning/ecg_reasoning_repro.ipynb`, `requirements-ecg-reasoning.txt`.
+- **Code:** `scripts/run_03_ecg_reasoning.py`, `modal_runners/run_03_ecg_sharded_modal.py`, `03-ecg-reasoning/ecg_reasoning_repro.ipynb`.
+- **Environment:** `requirements-ecg-reasoning.txt` + remote GPU container `environment.json` (archived in `logs/ecg-sharded/`).
 - **Logs:** `logs/03-ecg-reasoning/run.log` (sanitized), `logs/03-ecg-reasoning/verdict.json`.
 - **Scale reduction:** none on Stage 2 (`3,084/3,084` PTB-XL cases); Stage 1 gate was `340` stratified cases.
 - **Data:** PTB-XL v1.0.3 (`CC BY 4.0`) and ECG-Reasoning-Benchmark ptbxl split (`ODbL`). De-identified public data only.
