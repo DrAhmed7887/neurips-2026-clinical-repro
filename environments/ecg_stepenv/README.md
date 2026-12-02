@@ -22,7 +22,7 @@ short_description: OpenEnv RL environment for ECG clinical reasoning chains
 - **Strict Leakage Guard:** Ground-truth answers (`ground_truth` / `answer`) never appear in `observation`, `info`, or `state()` while an episode is in progress (`done=False`).
 - **Two Reward & Termination Modes:**
   - `chain_hard`: awards `+1 / N_steps` per correct step, terminates immediately with `0.0` completion bonus on the first wrong step, and adds a `+1.0` completion bonus if the entire chain is solved.
-  - `step_dense`: evaluates every step (`+1 / N_steps` per correct step, `0.0` per incorrect step) without early termination while appending **only** the agent's own action history to subsequent observations (exact RL analog of autonomous self-chaining `C3-E1`).
+  - `step_dense`: evaluates every step (`+1 / N_steps` per correct step, `0.0` per incorrect step) without early termination while appending **only** the agent's own action history to subsequent observations (exact RL analog of `C3-E1` own-answer history with GT-scripted questions).
 - **Deterministic Replay:** Setting the same `seed` and replaying the same `actions` guarantees identical `observation`, `reward`, `done`, `truncated`, and `info` dicts.
 - **17-Diagnosis Fixture + Gate 3 Auto-Loading:** Ships with a compact, synthetic, schema-matched 17-diagnosis fixture (`data_fixture.json`, zero patient-identifying data) and automatically loads `results/gate3/audits/ecg_stepenv_cached_trajectories_stage1.json` when present.
 - **Zero-GPU Baselines & Replay:** Includes `random_agent(seed=42)`, `majority_option_agent`, `defer_until_final_agent`, and `cached_replay_agent` (`Qwen3-VL-8B` and `ECG-R1-8B-RL`). Real Gate 3 cached Stage 1 trajectories are loaded from `results/gate3/audits/ecg_stepenv_cached_trajectories_stage1.json` (`340` cases, `17` diagnoses, `seed=42`); when that file is absent the benchmark reports `gate3_status` as not loaded instead of inventing trajectories.
@@ -78,7 +78,7 @@ Verified end-to-end inside an ephemeral [Maritime](https://maritime.sh) micro-VM
 maritime sandbox run -- bash -lc "git clone https://github.com/DrAhmed7887/neurips-2026-clinical-repro.git && cd neurips-2026-clinical-repro && python3 -m venv .venv && .venv/bin/pip install -q fastapi httpx pydantic && .venv/bin/python -m environments.ecg_stepenv.baselines --mode step_dense --seed 42"
 ```
 
-Verified output (`17` diagnoses, `step_dense`, `seed=42`):
+Verified output (**synthetic 17-diagnosis fixture**, `17` cases, `step_dense`, `seed=42`; distinct from the `340`-case Gate 3 cached replay in `RESULTS_LEDGER.md` where `Qwen3-VL-8B` `comp_soft=0.5575`):
 - `random_agent`: `comp_hard=0.000`, `comp_soft=0.221`, `self_rda=0.176`, `depth=0.147`
 - `majority_option_agent`: `comp_hard=0.000`, `comp_soft=0.404`, `self_rda=0.647`, `depth=0.735`
 - `defer_until_final_agent`: `comp_hard=0.000`, `comp_soft=0.463`, `self_rda=0.647`, `depth=0.735`
