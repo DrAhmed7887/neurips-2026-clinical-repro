@@ -214,7 +214,7 @@ def test_paper4_verdict_wording_is_scoped_to_primary_roi():
                  ROOT / "spaces" / "04-reg-uncertainty" / "README.md"):
         text = path.read_text(encoding="utf-8")
         assert scope in text, path
-        assert "reproduced on body_hu sensitivity ROI (r=0.731/0.698/0.479/0.692)" in text, path
+        assert "reproduced on body_hu sensitivity ROI (trans 0.731 / affine 0.698 / ANTs 0.692 / bspline 0.479)" in text, path
 
 
 def test_ledger_labels_both_depth_aggregations():

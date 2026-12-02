@@ -1,0 +1,117 @@
+{
+  "n_ambiguous_unparsed": 0,
+  "n_missing_verdict": 0,
+  "n_rows": 100,
+  "overall": {
+    "cohens_kappa": 1.0,
+    "confusion_matrix": {
+      "human_correct_heur_correct": 51,
+      "human_correct_heur_incorrect": 0,
+      "human_incorrect_heur_correct": 0,
+      "human_incorrect_heur_incorrect": 49
+    },
+    "expected_agreement": 50.019999999999996,
+    "n_scored": 100,
+    "percent_agreement": 100.0
+  },
+  "overall_ambiguous_as_incorrect": {
+    "cohens_kappa": 1.0,
+    "confusion_matrix": {
+      "human_correct_heur_correct": 51,
+      "human_correct_heur_incorrect": 0,
+      "human_incorrect_heur_correct": 0,
+      "human_incorrect_heur_incorrect": 49
+    },
+    "expected_agreement": 50.019999999999996,
+    "n_scored": 100,
+    "percent_agreement": 100.0
+  },
+  "per_model": {
+    "ECG-R1-8B-RL": {
+      "ambiguous_as_incorrect": {
+        "cohens_kappa": 1.0,
+        "confusion_matrix": {
+          "human_correct_heur_correct": 25,
+          "human_correct_heur_incorrect": 0,
+          "human_incorrect_heur_correct": 0,
+          "human_incorrect_heur_incorrect": 25
+        },
+        "expected_agreement": 50.0,
+        "n_scored": 50,
+        "percent_agreement": 100.0
+      },
+      "binary_definite": {
+        "cohens_kappa": 1.0,
+        "confusion_matrix": {
+          "human_correct_heur_correct": 25,
+          "human_correct_heur_incorrect": 0,
+          "human_incorrect_heur_correct": 0,
+          "human_incorrect_heur_incorrect": 25
+        },
+        "expected_agreement": 50.0,
+        "n_scored": 50,
+        "percent_agreement": 100.0
+      }
+    },
+    "Qwen3-VL-8B": {
+      "ambiguous_as_incorrect": {
+        "cohens_kappa": 1.0,
+        "confusion_matrix": {
+          "human_correct_heur_correct": 26,
+          "human_correct_heur_incorrect": 0,
+          "human_incorrect_heur_correct": 0,
+          "human_incorrect_heur_incorrect": 24
+        },
+        "expected_agreement": 50.080000000000005,
+        "n_scored": 50,
+        "percent_agreement": 100.0
+      },
+      "binary_definite": {
+        "cohens_kappa": 1.0,
+        "confusion_matrix": {
+          "human_correct_heur_correct": 26,
+          "human_correct_heur_incorrect": 0,
+          "human_incorrect_heur_correct": 0,
+          "human_incorrect_heur_incorrect": 24
+        },
+        "expected_agreement": 50.080000000000005,
+        "n_scored": 50,
+        "percent_agreement": 100.0
+      }
+    }
+  },
+  "reviewed_csv": "results/gate3/audits/llm_judge_blinded_grader_audit_n100.csv",
+  "schema_version": "momen-blinded-audit-score-v1",
+  "sealed_key_json": "results/gate3/audits/SEALED_grader_audit_key_n100.json",
+  "taxonomy_summary": {
+    "category_counts": {
+      "grounding-lead-error": 5,
+      "missed-waveform-finding": 71,
+      "premature-commit": 10,
+      "reasoning-ignored": 8,
+      "wrong-criterion-selected": 6
+    },
+    "descriptive_only": true,
+    "diagnosis_counts": {
+      "anterior_ischemia": 6,
+      "anterior_myocardial_infarction": 6,
+      "complete_left_bundle_branch_block": 6,
+      "complete_right_bundle_branch_block": 6,
+      "first_degree_av_block": 6,
+      "inferior_ischemia": 6,
+      "inferior_myocardial_infarction": 6,
+      "lateral_ischemia": 6,
+      "lateral_myocardial_infarction": 6,
+      "left_anterior_fascicular_block": 6,
+      "left_posterior_fascicular_block": 6,
+      "left_ventricular_hypertrophy": 6,
+      "premature_atrial_complex": 6,
+      "premature_ventricular_complex": 6,
+      "right_ventricular_hypertrophy": 6,
+      "second_degree_av_block": 5,
+      "third_degree_av_block": 5
+    },
+    "n_rows": 100,
+    "taxonomy_csv": "results/gate3/audits/llm_judge_error_taxonomy_n100.csv"
+  }
+}

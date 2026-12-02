@@ -23,7 +23,7 @@ Judging criteria as published on the live org card ([Neurips-2026-MLIntern-Repro
 | Results: paper reported number vs our number | Space README table; every number links to a [RESULTS_LEDGER.md](RESULTS_LEDGER.md) row | done (`verified` on Papers 1–3; `falsified` on Paper 4 locked `organ_union` ROI — see [RESULTS_LEDGER.md](RESULTS_LEDGER.md)) |
 | Logs: full output of each run, including failed runs | `logs/` + run folders `runs/<paper>/<run_id>/` | done (`verified` on Papers 1–3; `falsified` on Paper 4 locked `organ_union` ROI — see [RESULTS_LEDGER.md](RESULTS_LEDGER.md)) |
 | Verdict: `verified`, `falsified`, or `inconclusive`, with a short reason | Space README + `logs/VERDICT_TEMPLATE.md`; rules in [docs/CONTRACTS.md](docs/CONTRACTS.md) | done (`verified` on Papers 1–3; `falsified` on Paper 4 locked `organ_union` ROI — see [RESULTS_LEDGER.md](RESULTS_LEDGER.md)) |
-| Agent trace: log of the AI agent session, saved to a public Hub dataset | `tools/sanitize_trace.py` (fail-closed, exit 4) → Ahmed reviews → public Hub dataset | staged locally (prepare_sanitized_traces.py, fail-closed exit 0) — pending PI review before Hub upload |
+| Agent trace: log of the AI agent session, saved to a public Hub dataset | `tools/sanitize_trace.py` (fail-closed, exit 4) → Ahmed reviews → public Hub dataset | done — live at [DrZayed/neurips-2026-clinical-repro-traces](https://huggingface.co/datasets/DrZayed/neurips-2026-clinical-repro-traces) (`789` records, `Apache-2.0`) |
 
 Recommended HF stack (org card): `hf` CLI (`hf skills add --global`), HF Jobs, HF Buckets, Trackio, Inference Providers, Modal GPUs, Spaces.
 
@@ -34,15 +34,15 @@ Recommended HF stack (org card): `hf` CLI (`hf skills add --global`), HF Jobs, H
 | Best Reproduction on Modal | $5,000 | **Primary.** Papers 1–3 end-to-end on Modal (Paper 4 if its time-box passes): persistent Volumes, resumable run IDs, remote environment capture, `--dry-run` default, `--confirm-gpu` only after Ahmed's "yes", zero persistent endpoints |
 | Best explainer | $1,000 | Hero Paper 3: fast static (`sdk: static`) 12-lead ECG explainer Space with a 45-second physician audio walkthrough |
 | Open artifact | $1,000 | Curated ECG Reading output dataset (licenses permitting) + sanitized agent traces + `tools/sanitize_trace.py` |
-| Best RL environment | $1,000 | `ECG-StepEnv` on Maritime (format `Harbor` or `OpenEnv` per the live prize spec; replays cached Modal outputs; Maritime spend `< $50`) |
+| Best RL environment | $1,000 | `ECG-StepEnv` on Maritime (format `Harbor` or `OpenEnv` per the live prize spec; replays cached Modal outputs; Maritime spend `< $50`). **Live Maritime sandbox verification:** sandbox `sbx-iu3ctlspkorlmbwm` ran all 5 `ECG-StepEnv` baselines; cost `$0.000063`; `0` sandboxes left running ([RESULTS_LEDGER.md](RESULTS_LEDGER.md), `C3-StepEnv`) |
 | Best workflow app | $1,000 | Gradio app comparing the paper's result with our run (or a related model), per paper |
 | Best falsification | $1,000 | **Only if a claim fails:** script + clear proof, verdict `falsified` with reason. Sensitivity gaps (e.g. Medmarks temperature) are reported as "evaluation sensitivity", not falsification |
 | Community choice | $1,000 | Public per-paper Spaces with an honest trail (`NOT RUN` → measured → verdict) |
 
 ## Agent and human-involvement declaration (for the submission form)
 
-- **Agents used:** **Mistral Vibe** (`vibe` CLI, primary code builder and trace generator), **Claude Code** (CLI; precision engineering: sanitizer, statistics scripts, contracts, Paper 4 math, drafting) and **Antigravity** (Gemini 4 family; orchestration, audits and plan reviews; non-commercial use). Declare each model exactly as used in the trace; any other agent that touches the repo is added here before submission.
-- **Human involvement:** Ahmed (physician, PI) designs and signs every evaluation decision (contracts, controls, tolerances, error taxonomy), approves every paid run with a named cap ("yes" per run card), reviews every sanitized trace before upload, and clicks submit. No agent launches paid compute or publishes anything on its own.
+- **Agents used:** **Mistral Vibe** (`vibe` CLI, primary code builder and trace generator), **Claude Code** (CLI; precision engineering: sanitizer, statistics scripts, contracts, Paper 4 math, drafting), **Antigravity** (Gemini 4 family; orchestration, audits and plan reviews; non-commercial use) and **Mirendil Lor** (Fable desktop agent; independent clean-room statistical and provenance audit, report in [results/gate3/lor_independent_audit.md](results/gate3/lor_independent_audit.md)). Declare each model exactly as used in the trace; any other agent that touches the repo is added here before submission.
+- **Human involvement:** Ahmed (physician, PI) designs and signs every evaluation decision (contracts, controls, tolerances, error taxonomy), approves every paid run with a named cap ("yes" per run card), reviews every sanitized trace before upload, and clicks submit. For the grader audit, Ahmed chose an **automated blinded LLM-as-a-Judge audit** (Claude Sonnet, `C3-LLM-Audit`, Cohen's `kappa = 1.000`, `n=100`) over manual scoring; it is explicitly labelled as **automated, not human clinician grading**. No agent launches paid compute or publishes anything on its own.
 
 ## Day-0 lines
 

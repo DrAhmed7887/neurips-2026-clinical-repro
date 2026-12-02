@@ -1,0 +1,354 @@
+{
+  "paper": "2509.23355",
+  "dataset": "Learn2Reg AbdomenCTCT",
+  "n_volumes": 30,
+  "n_pairs": 40,
+  "pairs": [
+    [
+      25,
+      0
+    ],
+    [
+      27,
+      16
+    ],
+    [
+      1,
+      23
+    ],
+    [
+      19,
+      0
+    ],
+    [
+      14,
+      21
+    ],
+    [
+      11,
+      12
+    ],
+    [
+      8,
+      12
+    ],
+    [
+      0,
+      8
+    ],
+    [
+      1,
+      8
+    ],
+    [
+      11,
+      0
+    ],
+    [
+      17,
+      8
+    ],
+    [
+      11,
+      5
+    ],
+    [
+      24,
+      9
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      21,
+      1
+    ],
+    [
+      21,
+      9
+    ],
+    [
+      11,
+      7
+    ],
+    [
+      3,
+      29
+    ],
+    [
+      23,
+      15
+    ],
+    [
+      12,
+      2
+    ],
+    [
+      29,
+      12
+    ],
+    [
+      9,
+      28
+    ],
+    [
+      0,
+      26
+    ],
+    [
+      15,
+      9
+    ],
+    [
+      15,
+      27
+    ],
+    [
+      11,
+      22
+    ],
+    [
+      4,
+      12
+    ],
+    [
+      17,
+      24
+    ],
+    [
+      28,
+      21
+    ],
+    [
+      16,
+      10
+    ],
+    [
+      17,
+      3
+    ],
+    [
+      5,
+      10
+    ],
+    [
+      23,
+      11
+    ],
+    [
+      23,
+      19
+    ],
+    [
+      7,
+      22
+    ],
+    [
+      10,
+      23
+    ],
+    [
+      29,
+      18
+    ],
+    [
+      22,
+      1
+    ],
+    [
+      28,
+      10
+    ],
+    [
+      28,
+      17
+    ]
+  ],
+  "gt_types": [
+    "translation",
+    "affine",
+    "bspline",
+    "ants"
+  ],
+  "rois": [
+    "organ_union",
+    "body_hu"
+  ],
+  "primary_roi": "organ_union",
+  "n_perturb": 50,
+  "max_shift": 0.01,
+  "seed": 42,
+  "grid": 175,
+  "backend": "torch",
+  "n_boot": 2000,
+  "error_units": "voxels of the grid^3 lattice",
+  "convention_check": {
+    "gt_shift": [
+      0.03,
+      -0.02,
+      0.01
+    ],
+    "pred_mean_disp": [
+      0.02847472840894414,
+      -0.01943446790660951,
+      0.010653477132101217
+    ],
+    "cosine": 0.999520143295456,
+    "ok": true
+  },
+  "ants_error": null,
+  "paper_reference": {
+    "translation_GT": 0.7,
+    "affine_GT": 0.71,
+    "ANTs_real_GT": 0.64,
+    "bspline_GT": 0.39
+  },
+  "gt_ranges": {
+    "translation_max": 0.05,
+    "affine_linear_max": 0.05,
+    "affine_translation_max": 0.03,
+    "bspline_control": [
+      5,
+      5,
+      5
+    ],
+    "bspline_max_disp": 0.03
+  },
+  "per_gt": {
+    "translation": {
+      "organ_union": {
+        "pearson_r": {
+          "mean": 0.36556513072800373,
+          "ci_low": 0.30253804314176624,
+          "ci_high": 0.4313331065531418,
+          "n": 40
+        },
+        "n_pairs": 40,
+        "n_failed": 0,
+        "failed_pairs": [],
+        "frac_r_positive": 0.975,
+        "mean_aurc": 0.4407576501303745,
+        "mean_error": 0.5140969547286577,
+        "frac_aurc_below_mean": 0.975
+      },
+      "body_hu": {
+        "pearson_r": {
+          "mean": 0.7307006777567933,
+          "ci_low": 0.6923261810179632,
+          "ci_high": 0.7656283798743984,
+          "n": 40
+        },
+        "n_pairs": 40,
+        "n_failed": 0,
+        "failed_pairs": [],
+        "frac_r_positive": 1.0,
+        "mean_aurc": 0.4668225686246027,
+        "mean_error": 0.8294452500423972,
+        "frac_aurc_below_mean": 1.0
+      }
+    },
+    "affine": {
+      "organ_union": {
+        "pearson_r": {
+          "mean": 0.3281557667708115,
+          "ci_low": 0.28159217153216337,
+          "ci_high": 0.3757632200043667,
+          "n": 40
+        },
+        "n_pairs": 40,
+        "n_failed": 0,
+        "failed_pairs": [],
+        "frac_r_positive": 1.0,
+        "mean_aurc": 0.4275716643339306,
+        "mean_error": 0.4902007728141677,
+        "frac_aurc_below_mean": 1.0
+      },
+      "body_hu": {
+        "pearson_r": {
+          "mean": 0.6977786348218857,
+          "ci_low": 0.6564152076801366,
+          "ci_high": 0.7339028556568143,
+          "n": 40
+        },
+        "n_pairs": 40,
+        "n_failed": 0,
+        "failed_pairs": [],
+        "frac_r_positive": 1.0,
+        "mean_aurc": 0.44686830770673486,
+        "mean_error": 0.7724264992995936,
+        "frac_aurc_below_mean": 1.0
+      }
+    },
+    "bspline": {
+      "organ_union": {
+        "pearson_r": {
+          "mean": 0.27694279174719494,
+          "ci_low": 0.23834805792232208,
+          "ci_high": 0.3178746780964216,
+          "n": 40
+        },
+        "n_pairs": 40,
+        "n_failed": 0,
+        "failed_pairs": [],
+        "frac_r_positive": 1.0,
+        "mean_aurc": 0.40666461712619295,
+        "mean_error": 0.4515433877950354,
+        "frac_aurc_below_mean": 1.0
+      },
+      "body_hu": {
+        "pearson_r": {
+          "mean": 0.4787681156404881,
+          "ci_low": 0.4406906222295313,
+          "ci_high": 0.516425215561597,
+          "n": 40
+        },
+        "n_pairs": 40,
+        "n_failed": 0,
+        "failed_pairs": [],
+        "frac_r_positive": 1.0,
+        "mean_aurc": 0.3965160693425319,
+        "mean_error": 0.5067388955543649,
+        "frac_aurc_below_mean": 1.0
+      }
+    },
+    "ants": {
+      "organ_union": {
+        "pearson_r": {
+          "mean": 0.48239393849199336,
+          "ci_low": 0.42785739606153794,
+          "ci_high": 0.5343938561137942,
+          "n": 40
+        },
+        "n_pairs": 40,
+        "n_failed": 0,
+        "failed_pairs": [],
+        "frac_r_positive": 1.0,
+        "mean_aurc": 2.6478716624662995,
+        "mean_error": 3.4031380684956245,
+        "frac_aurc_below_mean": 1.0
+      },
+      "body_hu": {
+        "pearson_r": {
+          "mean": 0.6915617703949726,
+          "ci_low": 0.6500611484345773,
+          "ci_high": 0.7333189126240108,
+          "n": 40
+        },
+        "n_pairs": 40,
+        "n_failed": 0,
+        "failed_pairs": [],
+        "frac_r_positive": 1.0,
+        "mean_aurc": 2.202994005024527,
+        "mean_error": 3.9608314368152797,
+        "frac_aurc_below_mean": 1.0
+      }
+    }
+  },
+  "verdict": "falsified",
+  "falsification_reasons": [
+    "translation/organ_union: mean r 0.366 < 0.4",
+    "affine/organ_union: mean r 0.328 < 0.4"
+  ],
+  "tol_r": null
+}
