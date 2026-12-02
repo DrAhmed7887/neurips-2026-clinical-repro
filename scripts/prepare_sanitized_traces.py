@@ -229,11 +229,16 @@ def _read_json(path: pathlib.Path) -> Any:
         raise RuntimeError(f"{_display_path(path)} is not valid JSON: {exc}") from exc
 
 
+_GENERIC_SYSTEM_USERS: frozenset[str] = frozenset({"root", "runner", "ubuntu", "user", "admin", "nobody"})
+
+
 def collect_username_terms(agent_inputs: Sequence[pathlib.Path]) -> list[str]:
     """Runtime deny terms: the OS login, raw meta.json usernames and the owner token."""
     terms: list[str] = list(_OWNER_USERNAME_TOKENS)
     try:
-        terms.append(getpass.getuser())
+        os_user = getpass.getuser().strip()
+        if os_user and os_user.lower() not in _GENERIC_SYSTEM_USERS:
+            terms.append(os_user)
     except (KeyError, OSError):
         pass
     for p in agent_inputs:
