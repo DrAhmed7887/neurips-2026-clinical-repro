@@ -54,7 +54,7 @@ Recommended HF stack (org card): `hf` CLI (`hf skills add --global`), HF Jobs, H
 ## Dates and provenance (verified)
 
 - Registration closed 29 Nov 2026 23:59 GMT; event 30 Nov – 13 Dec 2026; submission deadline 13 Dec 2026 (hour not published); our freeze Thu 10 Dec, submit-by Fri 11 Dec. Source: HF org page and welcome email, 30 Nov 2026.
-- Verification provenance: every public number traces to a row in [RESULTS_LEDGER.md](RESULTS_LEDGER.md) (run ID, git SHA, `environment.json`, log path); the locked targets, tolerances and verdict rules are in [docs/CONTRACTS.md](docs/CONTRACTS.md) (contract SHA `516ad42`).
+- Verification provenance: every public number traces to a row in [RESULTS_LEDGER.md](RESULTS_LEDGER.md) (run ID, git SHA, `environment.json`, log path); the locked targets, tolerances and verdict rules are in [docs/CONTRACTS.md](docs/CONTRACTS.md) (contract SHA `516ad42`). Fresh-clone reproducibility verified on **Hugging Face Jobs** ([DrZayed/6b0f65cb6c5d61fff194847a](https://huggingface.co/jobs/DrZayed/6b0f65cb6c5d61fff194847a), `cpu-basic`, `STAGE: COMPLETED`: `DrAhmed7887/neurips-2026-clinical-repro@a008ff4`, `393 passed, 6 skipped`, all 5 `ECG-StepEnv` baselines, `AUDIT_KAPPA=1.0`, `P4_ROWS=320`).
 - Claim list: live, 2,075 papers, all 4 targets present. Submission form: Gradio app + MCP server, link TBD. Office hours: Tue 1 Dec, 9am PT, YouTube with Modal.
 
 ## Review and fix backlog
