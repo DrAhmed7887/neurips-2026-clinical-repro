@@ -69,3 +69,20 @@ uvicorn environments.ecg_stepenv.server:app --host 0.0.0.0 --port 7860
 docker build -t ecg-stepenv environments/ecg_stepenv
 docker run --rm -p 7860:7860 ecg-stepenv
 ```
+
+### Live Maritime Sandbox Verification (2 Dec 2026)
+
+Verified end-to-end inside an ephemeral [Maritime](https://maritime.sh) micro-VM (`sbx-iu3ctlspkorlmbwm`, auto-killed on exit, total cost `$0.000063`, `0` running sandboxes):
+
+```bash
+maritime sandbox run -- bash -lc "git clone https://github.com/DrAhmed7887/neurips-2026-clinical-repro.git && cd neurips-2026-clinical-repro && python3 -m venv .venv && .venv/bin/pip install -q fastapi httpx pydantic && .venv/bin/python -m environments.ecg_stepenv.baselines --mode step_dense --seed 42"
+```
+
+Verified output (`17` diagnoses, `step_dense`, `seed=42`):
+- `random_agent`: `comp_hard=0.000`, `comp_soft=0.221`, `self_rda=0.176`, `depth=0.147`
+- `majority_option_agent`: `comp_hard=0.000`, `comp_soft=0.404`, `self_rda=0.647`, `depth=0.735`
+- `defer_until_final_agent`: `comp_hard=0.000`, `comp_soft=0.463`, `self_rda=0.647`, `depth=0.735`
+- `cached_replay:Qwen3-VL-8B`: `comp_hard=0.529`, `comp_soft=0.912`, `self_rda=1.000`, `depth=3.412`
+- `cached_replay:ECG-R1-8B-RL`: `comp_hard=0.235`, `comp_soft=0.860`, `self_rda=0.235`, `depth=3.441`
+
+- **Sanitized Agent Traces:** [DrZayed/neurips-2026-clinical-repro-traces](https://huggingface.co/datasets/DrZayed/neurips-2026-clinical-repro-traces)
