@@ -499,6 +499,17 @@ def stage_space_bundle(
                 raise FileNotFoundError(f"Missing required static Space file: {p}")
             shutil.copy2(p, bundle_dir / name)
             staged_files.append(name)
+        src_assets = src_space / "assets"
+        if src_assets.is_dir():
+            for p in sorted(src_assets.rglob("*")):
+                if not p.is_file() or "__pycache__" in p.parts:
+                    continue
+                rel_p = p.relative_to(src_space)
+                _assert_safe_filename(rel_p)
+                dst = bundle_dir / rel_p
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(p, dst)
+                staged_files.append(rel_p.as_posix())
         if sdk_mode == "static":
             # Static Spaces serve index.html by default; drop the redundant key.
             _rewrite_frontmatter(bundle_dir / "README.md", drop_keys=("app_file",))

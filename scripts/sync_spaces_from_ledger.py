@@ -737,6 +737,22 @@ def sync_all(
     static_data = {
         "generated_at": generated_at,
         "disclaimer": "Research only, not for clinical use.",
+        "paper1": {
+            "arxiv": "2605.01417",
+            "title": "Medmarks: Medical Benchmarks for Domain-Specialized Models",
+            "verdict": p1_verdict["verdict"],
+            "run_id": p1_verdict["run_id"],
+            "metrics": p1_metrics,
+        },
+        "paper2": {
+            "arxiv": "2602.00950",
+            "title": "MindGuard: Mental Health Safety Classification in Multi-Turn Dialogues",
+            "verdict": p2_verdict["verdict"],
+            "run_id": p2_verdict["run_id"],
+            "n_turns": 1134,
+            "n_conversations": 91,
+            "metrics": p2_metrics,
+        },
         "paper3": {
             "arxiv": "2603.14326",
             "title": "ECG-Reasoning-Benchmark: A Benchmark for Evaluating Clinical Reasoning Capabilities in ECG Interpretation",
