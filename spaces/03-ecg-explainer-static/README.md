@@ -1,39 +1,62 @@
 ---
-title: ECG Reasoning Benchmark — Interactive Static Explainer
+title: ECG Reasoning Benchmark — Single-Concept Static Explainer
 emoji: ⚡
 colorFrom: blue
 colorTo: gray
 sdk: static
-app_file: index.html
 license: apache-2.0
 pinned: false
 ---
 
-# ECG-Reasoning-Benchmark Interactive Explainer (arXiv 2603.14326)
+# Teacher-Forced vs Own-Answer-History Evaluation in ECG Reasoning (arXiv 2603.14326)
 
-Fast `<1s` static interactive explainer powered by `data.json` (synced from `RESULTS_LEDGER.md` via `scripts/sync_spaces_from_ledger.py`).
+Self-contained single-screen static explainer (`index.html`, plain HTML/CSS/JS, zero external network requests) focused on one concept from **ECG-Reasoning-Benchmark** (`arXiv:2603.14326`, `Qwen/Qwen3-VL-8B-Instruct` on PTB-XL, `3,084` cases): why teacher-forced `GT-RDA` (`87.42%`) looks strong even when full-chain `Completion (Hard)` is `5.84%`, what changes when ground-truth answer overwrite is removed (`C3-E1`), and what happens when the ECG image is blanked out (`C3-E2`).
 
-## Why We Chose This Concept & How This Space Explains It
+## Why does 87.42% accuracy sit next to 5.84% completion?
 
-- **Why we chose it:** When reading `ECG-Reasoning-Benchmark (arXiv 2603.14326)`, `Qwen/Qwen3-VL-8B-Instruct` reports `87.42%` `GT-RDA`, which at first glance looks like strong diagnostic reasoning on 12-lead ECGs—yet its strict end-to-end `Completion (Hard)` is only `5.84%`.
-- **What was confusing:** It was not obvious why a model could score `87.42%` on final-step reasoning accuracy while failing over `94%` of complete chains, or why a specialist ECG model (`ECG-R1-8B-RL`) scored `85.80%` on `IDA` yet collapsed to `22.73%` on `GT-RDA`. Similarly, in Paper 4 (`arXiv 2509.23355`), it was confusing why an unspecified ROI mask could swing Pearson `r` from `0.73` down to `0.37` on the exact same Abdomen CT warps.
-- **How this Space explains it:** This single-page explorer turns those hidden failure modes into interactive toggles: switching from **Teacher-Forced GT History** (`87.42%`) to **Own-Answer Chain (`C3-E1`)** (`65.86%`, `-21.56 pp`), toggling the **Blank-ECG Negative Control (`C3-E2`)** where `Step1_Accuracy` stays `93.82%` (text-only) while `IDA` sensitivity drops `50.0% → 0.0%`, and switching **Abdomen CT ROIs** (`organ_union` vs. `body_hu`), backed by two short audio walkthroughs.
+If you open Table 1 of ECG-Reasoning-Benchmark (`arXiv:2603.14326`), one pair of numbers immediately catches the eye. On 3,084 PTB-XL 12-lead ECGs, `Qwen/Qwen3-VL-8B-Instruct` scores `54.64%` on direct diagnosis without reasoning (`IDA`), `5.84%` on full-chain `Completion (Hard)`, and `87.42%` on final diagnosis after reasoning (`GT-RDA`).
 
-## Key Verified Metrics
+That 81.6 percentage-point spread comes from the exact same evaluation pass.
 
-- **Teacher-Forcing Illusion:** `Qwen/Qwen3-VL-8B-Instruct` (`3,084` PTB-XL cases) achieves `87.42%` `GT-RDA` when handed ground-truth reasoning history, yet drops to `15.56%` `Self-RDA` and `5.84%` `Completion (Hard)`.
-- **Specialist Trap:** `PKUDigitalHealth/ECG-R1-8B-RL` (PTB-XL training exposure flagged per `2603.14326v2` §5.3) hits `85.80%` `IDA` without reasoning, yet collapses to `22.73%` `GT-RDA` (`6.26%` `Completion (Hard)`).
-- **Organ-ROI Boundary Discovery (arXiv 2509.23355):** On 40 Learn2Reg Abdomen CT pairs (Brain MRI excluded under DUA), `falsified`: falsified on locked primary ROI organ_union (trans r=0.366 [0.303, 0.431], affine r=0.328; 40 pairs); reproduced on body_hu sensitivity ROI (r=0.731/0.698/0.479/0.692); AURC < mean error holds in both ROIs (0.975–1.0).
-- **Gate 3 `C3-E1` (autonomous chain, `3,084` cases):** Completion (Hard) `5.80%` (`179/3,084`) barely moves, but the final decision on the model's own chain falls to `65.86%` (`2,031/3,084`) vs `87.42%` (`2,696/3,084`) teacher-forced: `-21.56 pp`; Self-RDA `15.47%` (`477/3,084`).
-- **Gate 3 `C3-E2` (blank-ECG control, `340` Stage 1 cases):** IDA `8.24%` (`28/340`, all in `2nd-degree AV block` `17/20` and `3rd-degree AV block` `11/20`) vs `53.53%` on the real ECG; Step1_Accuracy `93.82% = 93.82%` (per case); GT-RDA `96.18%`; Depth (loop-pooled) `1.230` vs `1.611`.
-- **Audio Walkthrough:** `assets/audio/ecg_explainer_45s_v4.mp3` & `assets/audio/portfolio_intro_30s.mp3`.
+Anyone glancing at `87.42%` on its own could easily think the model is close to reliable step-by-step ECG interpretation. However, the model only gets every intermediate step right in 180 of 3,084 cases. Explaining why those two numbers coexist in the same run felt essential, because clinicians and ML engineers reading benchmark tables need to know what `GT-RDA` actually measures.
+
+### What was confusing during reproduction?
+
+In the benchmark's default teacher-forced loop, the harness appends the ground-truth answer to the conversation history after every intermediate step, such as criterion selection, waveform finding, and lead grounding. Even when the model misses a step, its wrong answer gets overwritten with the right one before the next turn. By the time the final diagnostic question arrives, the model is reading a clean ground-truth reasoning transcript rather than its own work.
+
+That raised a simple question during our reproduction. What happens if we stop overwriting the model's intermediate answers while keeping the same ground-truth question script (`C3-E1`, `n=3,084`)?
+
+`Completion (Hard)` barely moved at all, going from `5.84%` to `5.80%` (`179/3,084`, `p=1.00`, 1 discordant case), because every individual step is still graded against ground truth. However, the final diagnostic decision dropped by `-21.56 pp`, falling from `87.42%` down to `65.86%` (`2,031/3,084`, `919` discordant cases), with positive cases dropping `-42.19 pp`.
+
+The blank-ECG control (`C3-E2`, `n=340` Stage 1 cases) made the effect even harder to miss. We replaced every 12-lead ECG image with a blank white canvas under teacher forcing. Direct `IDA` sensitivity collapsed from `50.0%` (`156/312`) to `0.0%` (`0/312`), and `Depth` fell from `1.611` to `1.230`. Even with no ECG on screen, `GT-RDA` stayed at `96.18%` compared to `98.24%` on real ECGs (`-2.06 pp`, `p=0.014`). Simply put, the injected ground-truth history already tells the model the diagnosis without needing to see the waveform.
+
+### How this Space explains it
+
+Everything fits on a single screen with zero external requests, so a reader can follow the mechanism in under a minute. You can switch between three modes (Teacher-Forced, Own-Answer History, and Blank-ECG Control) and toggle an early waveform mistake on or off to watch whether that error gets repaired with ground truth or carries forward into the final decision.
+
+Right beside the interactive flow, bar charts and a ledger table line up the paper's published Table 1 targets next to our measured numbers and 95% confidence intervals across metrics such as `IDA`, `Completion (Hard)`, `Depth`, and `GT-RDA`. Undoubtedly, putting the mechanism and the ledger numbers side by side on one screen makes the gap between `5.84%` and `87.42%` clear right away.
+
+## Ledger-verified numbers shown in the explainer
+
+| Metric | Ledger Row | Paper (`2603.14326v2` Table 1) | Our Measured Value |
+|---|---|---|---|
+| `IDA` (no reasoning, `n=3,084`) | `C3-IDA` | `53.70%` | `54.64%` (`1,685/3,084`, 95% CI `[52.84%, 56.42%]`) |
+| `Completion (Hard)`, teacher-forced | `C3-TF-Comp` | `5.80%` | `5.84%` (`180/3,084`, `[4.99%, 6.68%]`; `Self-RDA` `15.56%`) |
+| `Depth` (loop-pooled, 0–4) | `C3-Depth` | `1.52` | `1.537` (`9,159.7 / 5,958` loops, `[1.514, 1.560]`; case-mean `1.444`) |
+| `GT-RDA` (final decision after GT history) | `C3-GT-RDA` | `87.48%` | `87.42%` (`2,696/3,084`, `[86.14%, 88.68%]`) |
+| Own-answer history final decision (`n=3,084`, GT-scripted questions) | `C3-E1` | — (extension) | `65.86%` (`2,031/3,084`, `[64.10%, 67.61%]`; `-21.56 pp [-23.29, -19.78]` vs TF, post hoc / exploratory, `p <= 0.0002`, `919` discordant cases) |
+| Own-answer history `Completion (Hard)` | `C3-E1` | — (extension) | `5.80%` (`179/3,084`, `[4.96%, 6.63%]`; `-0.03 pp`, `p=1.00`, `1` discordant case `id=1925`) |
+| Blank-ECG control (`n=340` Stage 1, `312` pos / `28` neg) | `C3-E2` / `C3-Stage1` | — (control) | `GT-RDA` `98.24%` real → `96.18%` blank (`-2.06 pp`, `p=0.014`); `IDA` sensitivity `50.0%` (`156/312`) → `0.0%` (`0/312`); `Step1_Acc` `93.82% = 93.82%` (text-only negative control); `Depth (loop-pooled)` `1.611` → `1.230` |
+
+Note: the earlier multi-paper compiled bundle is preserved untouched in the repository under `spaces/03-ecg-explainer-static/legacy-multi-paper-bundle/` and is not staged into the Space.
 
 ## Data, Model & Code Licenses
 
 - `PTB-XL v1.0.3` ECG waveforms (PhysioNet): `CC-BY-4.0`
 - `Jwoo5/ECG-Reasoning-Benchmark` QA split (`3,084` cases): `ODbL` (`Jwoo5/ecg-reasoning-benchmark` code: `MIT`)
-- `Qwen/Qwen3-VL-8B-Instruct` & `PKUDigitalHealth/ECG-R1-8B-RL`: `Apache-2.0`
-- `Learn2Reg AbdomenCTCT`: `CC-BY-4.0` (Brain MRI excluded under DUA)
+- `Qwen/Qwen3-VL-8B-Instruct`: `Apache-2.0`
 - This Space's code: `Apache-2.0`. Per-asset readings: `docs/LICENSE_AUDIT.md` in the project repo.
+
+- **Sanitized Agent Traces:** [DrZayed/neurips-2026-clinical-repro-traces](https://huggingface.co/datasets/DrZayed/neurips-2026-clinical-repro-traces)
 
 _Research only, not for clinical use._
