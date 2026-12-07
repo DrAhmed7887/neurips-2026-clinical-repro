@@ -14,7 +14,7 @@ pinned: false
 
 Space name: `repro-ecg-reasoning-benchmark` (Paper 3's single official per-paper submission Space; companion award Spaces: `repro-ecg-reasoning-explainer` for Best Explainer and `ecg-stepenv-openenv` for Best RL Environment).
 
-- **Paper:** arXiv 2603.14326. Claim: Qwen3-VL-8B on PTB-XL (`3,084` cases), Completion(Hard) `5.80%`, Depth `1.52`, IDA `53.70%`, GT-RDA `87.48%`.
+- **Paper:** *ECG-Reasoning-Benchmark: A Benchmark for Evaluating Clinical Reasoning Capabilities in ECG Interpretation*, [arXiv 2603.14326](https://arxiv.org/abs/2603.14326). This Space is an independent reproduction of the paper's central claim (not the authors' code release). Claim: Qwen3-VL-8B on PTB-XL (`3,084` cases), Completion(Hard) `5.80%`, Depth `1.52`, IDA `53.70%`, GT-RDA `87.48%`.
 - **Our number:**
   - `Qwen/Qwen3-VL-8B-Instruct` (`full-p3-qwen3vl-20261201`, `3,084/3,084` cases, `2,698` patient clusters, `error_samples=0`, `unable_to_parse=0`): Completion(Hard) `5.84%` (`[4.99%, 6.68%]`), Depth `1.537` (`[1.514, 1.560]`), IDA `54.64%` (`[52.84%, 56.42%]`), GT-RDA `87.42%` (`[86.14%, 88.68%]`), Self-RDA `15.56%` (`[14.29%, 16.88%]`).
   - Extension `PKUDigitalHealth/ECG-R1-8B-RL` (`full-p3-ecgr1-20261201`, PTB-XL training exposure flagged per `2603.14326v2` §5.3): IDA `85.80%` (`[84.51%, 87.12%]`), Completion(Hard) `6.26%` (`[5.39%, 7.10%]`), Depth `1.781` (`[1.759, 1.803]`), GT-RDA `22.73%` (`[21.29%, 24.21%]`), Self-RDA `19.62%` (`[18.14%, 21.07%]`).
@@ -24,8 +24,8 @@ Space name: `repro-ecg-reasoning-benchmark` (Paper 3's single official per-paper
 - **Verdict:** verified (`full-p3-qwen3vl-20261201`, git SHA `902935b`; `heuristic` evaluator, deviation from paper's Gemini-3-Flash mapper documented).
 - **Modal runner:** `python3 -m modal_runners.run_03_ecg_sharded_modal --run-id full-p3-qwen3vl-20261201 --num-shards 10 --gpu A10G --confirm-gpu` (and `--dry-run` for plan).
 - **Code:** `scripts/run_03_ecg_reasoning.py`, `modal_runners/run_03_ecg_sharded_modal.py`, `03-ecg-reasoning/ecg_reasoning_repro.ipynb`.
-- **Environment:** `requirements-ecg-reasoning.txt` + remote GPU container `environment.json` (archived in `logs/ecg-sharded/`).
-- **Logs:** `logs/03-ecg-reasoning/run.log` (sanitized), `logs/03-ecg-reasoning/verdict.json`.
+- **Environment:** `requirements-ecg-reasoning.txt` (in this Space; pinned versions, plus `torch==2.6.0` and `torchvision==0.21.0` in `modal_runners/run_03_ecg_sharded_modal.py`). Full remote GPU container `pip_freeze` snapshots for the sharded runs are also recorded inside the sanitized `logs/ecg-sharded/*_gpu-run.json` files staged in this Space.
+- **Logs:** `logs/03-ecg-reasoning/run.log` (sanitized; includes merged heuristic evaluation logs for `full-p3-qwen3vl-20261201` and `full-p3-ecgr1-20261201`), `logs/03-ecg-reasoning/verdict.json`, and sanitized copies of all 20 run records in `logs/ecg-sharded/` (including failed runs `20261201T042627Z_gpu-run` [`FunctionTimeoutError` 7200s] and `20261201T134458Z_gpu-run` [offline `missing-shards`], plus Gate 2 full runs and Gate 3 `C3-E1`/`C3-E2` runs). Raw per-shard container stdout/stderr and the Phase 1b `stage1-p3-20261130` log are not present in this repository or Space.
 - **Scale reduction:** none on Stage 2 (`3,084/3,084` PTB-XL cases); Stage 1 gate was `340` stratified cases.
 - **Data:** PTB-XL v1.0.3 (`CC BY 4.0`) and ECG-Reasoning-Benchmark ptbxl split (`ODbL`). De-identified public data only.
 
