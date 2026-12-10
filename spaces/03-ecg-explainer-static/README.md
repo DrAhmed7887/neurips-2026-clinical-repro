@@ -4,6 +4,7 @@ emoji: ⚡
 colorFrom: blue
 colorTo: gray
 sdk: static
+app_file: index.html
 license: apache-2.0
 pinned: false
 ---
