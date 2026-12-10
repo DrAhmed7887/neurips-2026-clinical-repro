@@ -34,7 +34,7 @@ The blank-ECG control (`C3-E2`, `n=340` Stage 1 cases) made the effect even hard
 
 Everything fits on a single screen with zero external requests, so a reader can follow the mechanism in under a minute. You can switch between three modes (Teacher-Forced, Own-Answer History, and Blank-ECG Control) and toggle an early waveform mistake on or off to watch whether that error gets repaired with ground truth or carries forward into the final decision.
 
-Right beside the interactive flow, bar charts and a ledger table line up the paper's published Table 1 targets next to our measured numbers and 95% confidence intervals across metrics such as `IDA`, `Completion (Hard)`, `Depth`, and `GT-RDA`. Undoubtedly, putting the mechanism and the ledger numbers side by side on one screen makes the gap between `5.84%` and `87.42%` clear right away.
+Right beside the interactive flow, bar charts and a ledger table line up the paper's published Table 1 targets next to our measured numbers and 95% confidence intervals across metrics such as `IDA`, `Completion (Hard)`, `Depth`, and `GT-RDA`. Putting the mechanism and the ledger numbers side by side on one screen makes the gap between `5.84%` and `87.42%` clear right away.
 
 ## Ledger-verified numbers shown in the explainer
 
